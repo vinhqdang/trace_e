@@ -7,6 +7,7 @@ Writes paper/dajour-defer/tables/*.tex, paper/dajour-defer/figures/*.pdf and res
 """
 import json
 import os
+import re
 import sys
 from multiprocessing import Pool
 
@@ -43,6 +44,7 @@ REP = {}
 
 def tex(name, body):
     os.makedirs(os.path.join(PAPER, "tables"), exist_ok=True)
+    body = re.sub(r"\\up (\\multicolumn\{\d+\}\{[^&]*?\}\{)", r"\1\\up ", body)  # nothing may precede \\multicolumn
     with open(os.path.join(PAPER, "tables", name + ".tex"), "w") as f:
         f.write(body)
 
@@ -55,6 +57,10 @@ def fig(name, f):
     f.savefig(os.path.join(PAPER, "figures", name + ".pdf"), bbox_inches="tight")
     f.savefig(os.path.join(os.environ.get("FIGPNG", "/tmp"), name + ".png"), dpi=110, bbox_inches="tight")
     plt.close(f)
+
+
+def ci(v, holm=True):
+    return f"${pct(v['mean'])}{star_p(v['holm']) if holm else ''}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
 
 
 def pct(x, d=1):
@@ -294,6 +300,88 @@ def part_rivals():
     tex("rivals", tabular("l" + "r" * (len(nets) + 1), "Policy & " + " & ".join(NET[x] for x in nets) + " & DEFER minus policy (pp)", rows))
 
 
+def merged(A, B):
+    """Pairs the cells of two suites that were run on the same seed sets and realizations."""
+    key = lambda c: (c["network"], c["prob"], c["r0"])
+    E = {key(c): (c, X, R) for c, X, R in B}
+    out = []
+    for c, X, R in A:
+        if key(c) in E:
+            c2, X2, _ = E[key(c)]
+            j = [c["budgets"].index(b) for b in c2["budgets"]]
+            assert np.array_equal(X["none"][j], X2["none"]), key(c)
+            out.append((dict(c, budgets=c2["budgets"]), {p: v[j] for p, v in X.items()} | {"+" + p: v for p, v in X2.items()}, None))
+    return out
+
+
+def part_tolerance():
+    D = merged(spread("main"), spread("tolerance"))
+    al = [p for p in D[0][1] if p.startswith("+aTo@")]
+    for c, X, _ in D:
+        A = np.stack([X[p] for p in al + ["kR@3", "aT@0.1"]])
+        X["best"] = A[A.mean(-1).argmin(0), np.arange(A.shape[1])]
+        A = A[:len(al)]
+        X["besttol"] = A[A.mean(-1).argmin(0), np.arange(A.shape[1])]
+    show = [(m, r, l) for m, r, l in MODELS if any(is_model(c, m, r) for c, _, _ in D)]
+    Z = {(m, r): {x: pool([d for d in D if is_model(d[0], m, r)], "deferI", x) for x in al + ["besttol", "best"]} for m, r, _ in show}
+    fam = [(k, x) for k in Z for x in ("best",)]
+    for (k, x), h in zip(fam, stats.holm([Z[k][x]["p"] for k, x in fam])):
+        Z[k][x]["holm"] = float(h)
+    fam = [(k, x) for k in Z for x in al + ["besttol"]]
+    for (k, x), h in zip(fam, stats.holm([Z[k][x]["p"] for k, x in fam])):
+        Z[k][x]["holm"] = float(h)
+    T = contrasts(D, "deferI", "best")
+    T.to_csv(os.path.join(OUT, "contrasts", "main_deferI_vs_all_adaptive.csv"), index=False)
+    rel = {k: {x: level([d for d in D if is_model(d[0], *k)], "deferI") / level([d for d in D if is_model(d[0], *k)], x) - 1 for x in ("best", "besttol")} for k in Z}
+    REP["tolerance"] = {f"{m}{r}": v for (m, r), v in Z.items()} | dict(tally=tally(T), rel={f"{m}{r}": v for (m, r), v in rel.items()}, cells=len(D))
+    lab = {x: f"$\\alpha={x[5:]}$" for x in al} | {"besttol": "best $\\alpha$ in hindsight", "best": "best of all nine rules in hindsight"}
+    rows = [lab[x] + " & " + " & ".join(ci(Z[m, r][x]) for m, r, _ in show) for x in al] + ["\\hline"]
+    rows += [("\\up " if x == "besttol" else "") + lab[x] + " & " + " & ".join(ci(Z[m, r][x]) for m, r, _ in show) for x in ("besttol", "best")]
+    tex("tolerance", tabular("l" + "r" * len(show), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in show), rows))
+
+
+def part_effort():
+    D = merged(spread("equal"), spread("effort"))
+    rows, Z = [], {}
+    for r in (1.2, 1.5):
+        Q = [d for d in D if d[0]["r0"] == r]
+        if Q:
+            Z[r] = {"big": pool(Q, "deferI", "+best1"), "std": pool(Q, "deferI", "best1"), "gain": pool(Q, "+best1", "best1"), "sigbig": pool(Q, "deferI", "+sig")}
+    fam = [(r, x) for r in Z for x in Z[r]]
+    for (r, x), h in zip(fam, stats.holm([Z[r][x]["p"] for r, x in fam])):
+        Z[r][x]["holm"] = float(h)
+    REP["effort"] = {str(r): v for r, v in Z.items()}
+    tex("effort", tabular("rrrrr", "$R_0$ & DEFER vs BEST-1 & DEFER vs BEST-1, more samples & DEFER vs SIG, more samples & BEST-1, more samples vs BEST-1",
+                          [f"{r:g} & " + " & ".join(ci(z[x]) for x in ("std", "big", "sigbig", "gain")) for r, z in Z.items()]))
+
+
+def part_shadow():
+    D = spread("shadow")
+    V = [("defer", "last marginal saving"), ("defer@lam1", "mean marginal saving"), ("defer@lam2", "median marginal saving"), ("defer@lam3", "saving of the next unit")]
+    Z = {k: {x: pool(D, k, x) if k != x else None for x in ("best1",)} | {"vsD": pool(D, "deferI", k)} for k, _ in V}
+    fam = [(k, x) for k in Z for x in Z[k]]
+    for (k, x), h in zip(fam, stats.holm([Z[k][x]["p"] for k, x in fam])):
+        Z[k][x]["holm"] = float(h)
+    pr = {k: pool(D, k, "defer") for k, _ in V[1:]}
+    REP["shadow"] = Z | {"pairs": pr}
+    tex("shadow", tabular("l" + "r" * (len(D) + 2), "Shadow price in DEFER-L & " + " & ".join(NET[c["network"]] for c, _, _ in D) + " & DEFER-L minus BEST-1 & DEFER minus DEFER-L",
+                          [l + " & " + " & ".join(pct(1 - X[k][0].mean() / X["none"][0].mean()) for _, X, _ in D) + f" & {ci(Z[k]['best1'])} & {ci(Z[k]['vsD'])}" for k, l in V]))
+
+
+def part_startol():
+    A = pd.DataFrame(json.load(open(os.path.join(OUT, "star.json"))))
+    T = A.merge(pd.DataFrame(json.load(open(os.path.join(OUT, "startol.json")))), on=["Delta", "p", "L", "b"])
+    al = [c for c in T.columns if c[0] == "a" and not c.endswith("_se")]
+    M = T[al].to_numpy()
+    T["best"], j = M.max(1), M.argmax(1)
+    REP["startol"] = {a: dict(below=int((T[a] < T.one_shot - 3 * T[a + "_se"]).sum()), above=int((T[a] > T.one_shot + 3 * T[a + "_se"]).sum()), max_loss=float((1 - T[a] / T.one_shot).max()),
+                              ratio=float((T[a] / T.optimum).median()), defer_better=int(((T.deferI - T[a]) / np.hypot(T.deferI_se, T[a + "_se"]).clip(lower=1e-9) > 3).sum()),
+                              defer_worse=int(((T.deferI - T[a]) / np.hypot(T.deferI_se, T[a + "_se"]).clip(lower=1e-9) < -3).sum())) for a in al}
+    se = np.take_along_axis(T[[a + "_se" for a in al]].to_numpy(), j[:, None], 1)[:, 0]
+    z = (T.deferI - T.best) / np.maximum(np.hypot(T.deferI_se, se), 1e-9)
+    REP["startol"]["best"] = dict(defer_better=int((z > 3).sum()), defer_worse=int((z < -3).sum()), ratio_median=float((T.deferI / T.best).median()), ratio_min=float((T.deferI / T.best).min()))
+
+
 def part_trees():
     T = pd.DataFrame(json.load(open(os.path.join(OUT, "trees.json"))))
     lab = dict(recursive="random recursive", preferential="preferential", powergrid="spanning tree, power-grid", euroroad="spanning tree, euroroad")
@@ -529,7 +617,7 @@ if __name__ == "__main__":
     rp = os.path.join(OUT, "report.json")
     if os.path.exists(rp):
         REP.update(json.load(open(rp)))
-    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "sigsize", "scaling") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
+    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "sigsize", "scaling", "tolerance", "effort", "shadow", "startol") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
     for p in parts:
         REP.pop(p, None)
         globals()["part_" + p]()
