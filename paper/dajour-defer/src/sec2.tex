@@ -1,0 +1,64 @@
+\section{Related Work}\label{sec:related}
+
+DEFER touches four lines of work: influence maximization and its adaptive variants, influence minimization and blocking, epidemic control and network interdiction, and stochastic optimization with recourse. Table~\ref{tab:related} summarizes how this paper relates to each, and the subsections give the details.
+
+\begin{table}[h]
+\centering
+\caption{Positioning of this paper. ``Gap'' is the adaptivity gap, the loss from committing in advance.}\label{tab:related}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\hline
+\up Line of work & Action & Timing & Known & This paper \\
+\hline
+\up Influence maximization, adaptive & add seeds & before or while the cascade runs & submodular structure, bounded gap & removes vertices; objective not supermodular; gap unbounded \\
+One-shot influence minimization & remove vertices or edges & before the cascade is observed & NP-hard; greedy and sandwich heuristics & wraps these planners \\
+Adaptive influence blocking & immunize nodes & after observing the spread & installment and tolerance policies with approximation guarantees \citep{shi2019} & compared in Table~\ref{tab:shi} and in all benchmarks \\
+Immunization and vaccination & vaccinate nodes & mostly fixed in advance & heuristics and spectral surrogates & acts on the realized cascade \\
+Stochastic network interdiction & remove arcs & before the opponent moves & exact and decomposition methods & sample-average decomposition benchmark (Section~\ref{sec:exp-ilp}) \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Influence maximization and adaptive seeding}
+
+Influence maximization asks for the seed set that maximizes the expected spread of a cascade \citep{kempe2003}. Under the independent cascade model its objective is monotone and submodular, so greedy selection has a $(1-1/e)$ guarantee, and much of the later literature is about evaluating the objective faster: lazy evaluation \citep{leskovec2007b} and reverse-reachability sampling with near-linear running time \citep{borgs2014,tang2014}; \citet{li2018} and \citet{zareie2023} survey the area, and \citet{biswas2024} study cost-effective seed selection under several constraints. Evaluating the spread of a fixed seed set is itself \#P-hard \citep{chen2010}, which is why these methods estimate it by sampling.
+
+Adaptive versions let later choices depend on what has been observed. \citet{golovinkrause2011} give the adaptive-submodularity framework for greedy policies, \citet{seemansinger2013} study two-stage adaptive seeding, \citet{tong2017} re-plan as the network changes, \citet{sun2018} select seeds over several rounds of diffusion, and \citet{yuan2017} study adaptive selection with partial feedback. In these problems an action adds seeds to a cascade that the decision maker wants to grow, and the objective keeps a submodular structure that limits how much adaptivity can help: for stochastic monotone submodular maximization the adaptivity gap is bounded by a constant \citep{asadpournazerzadeh2016}, following the analysis of stochastic knapsack by \citet{deangoemansvondrak2008}. DEFER's setting is the opposite. Its actions remove vertices from a cascade that the decision maker wants to contain, the objective is not supermodular \citep{xie2023}, and Theorem~\ref{thm:adaptivity-gap} shows that the adaptivity gap is unbounded.
+
+\subsection{Influence minimization and blocking}
+
+\citet{xie2023} introduce IMIN, prove NP-hardness and inapproximability, and give AdvancedGreedy and GreedyReplace, extended in \citet{xie2024}. \citet{wang2024sandwich} give the Sandwich lower/upper-bound family and \citet{xiang2024} a pertinence-constrained variant; \citet{taninmis2019} and \citet{ghoshal2025} address misinformation minimization with mathematical programming and network-topology approaches. Earlier work removes links or nodes, or counter-seeds a competing campaign: \citet{kimura2008} block links to minimize the spread of contamination; \citet{budak2011} counter-seed a rival campaign under independent cascade; \citet{yan2020} and \citet{yang2020} study blocker and rumor-containment problems; and \citet{kuhlman2013} study edge removal against simple and complex contagion. \citet{wang2016drimux}, \citet{tong2018} and \citet{farajtabar2017} consider dynamic, multi-campaign or learned settings, and \citet{zareie2021} survey misinformation limitation. Most of these methods choose their interventions before the process is observed.
+
+\paragraph{Adaptive influence blocking} The closest work is that of \citet{shi2019}, who introduced blocking decisions that depend on the observed spread. Table~\ref{tab:shi} compares the two papers. They define two policies. The $k$-R policy divides the budget into equal installments over a number of rounds and in each round blocks the vertices with the largest marginal gain. The $\alpha$-T policy blocks a further vertex whenever the expected remaining spread exceeds a tolerance $\alpha$. DEFER shares their setting, a node budget spent while activations are observed, and we do not claim adaptivity itself as new. The diffusion model differs: the survey of \citet{zareie2021} classifies their method under the linear threshold model, whereas we use the independent cascade model, under which the objective is not supermodular \citep{xie2023} and guarantees that rest on submodular maximization do not carry over. The policies differ as well. In both of their policies the \emph{amount} spent in a round is set by a rule chosen in advance (the installment, or the tolerance), and a selected vertex is blocked immediately. DEFER decides \emph{when} each block is worth making: it holds back a planned vertex until the cascade is next to it, compares waiting with acting by simulating both under the remaining budget, and falls back on the one-shot plan when waiting does not pay. This is what makes a comparison with the one-shot plan provable (Theorem~\ref{thm:defer-dominates}). Neither of their policies has this property: on the instances of Theorem~\ref{thm:adaptivity-gap} an installment rule spends budget in the first round on gateways that will probably never activate, and a tolerance rule spends its whole budget at once if $\alpha$ is small and may spend nothing if it is large. Their approximation guarantees and ours answer different questions, and neither implies the other. We implement both policies for the independent cascade model, with the same sampling engine as DEFER, and include them in the benchmarks of Section~\ref{sec:experiments}.
+
+\begin{table}[h]
+\centering
+\caption{Technical comparison with the adaptive influence blocking of \citet{shi2019}.}\label{tab:shi}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}@{}}
+\hline
+\up Aspect & \citet{shi2019} & This paper \\
+\hline
+\up Problem & minimize the negative spread by immunizing at most $k$ nodes over time & same objective and budget (Definition~\ref{def:adaptive-imin}) \\
+Diffusion model & linear threshold \citep{zareie2021} & independent cascade; objective not supermodular \\
+Information & activations observed round by round & same; partial and delayed observation tested in Section~\ref{sec:exp-robust} \\
+Policy & $k$-R: equal installments, best marginal gain; $\alpha$-T: block while the expected spread exceeds $\alpha$ & standing policy (deferred plan or threshold policy) replaced only after a held-out test \\
+Timing of a block & as soon as the vertex is selected & only when the vertex is exposed and acting now is estimated to be better than waiting \\
+Parameters & number of rounds, or tolerance $\alpha$ & sample sizes and test margin; the threshold is selected by simulation \\
+Guarantee & approximation guarantees for the two policies & loss against the one-shot plan bounded for finite samples; unbounded gain over one-shot plans on a family \\
+Marginal gains & live-edge and reverse influence sampling & dominator trees on live-edge samples \\
+\down Cost per round & one selection on reverse samples & one selection plus the evaluation of $J+3$ policies on samples (Theorem~\ref{thm:defer-complexity}) \\
+\hline
+\end{tabular}
+\end{table}
+
+\citet{he2025ars} combine blocking with clarification over several rounds under a multi-label linear threshold model, and \citet{chang2025timin} minimize the influence before a deadline by temporary blocking under a temporal linear threshold model. Robust and influential networks under structural failures are a related design problem \citep{tang2026robust,wang2026cost}: there the network or its influential nodes are selected with failures in mind, whereas we ask whether a containment policy remains reliable when nodes or edges fail without the controller knowing (Section~\ref{sec:exp-robust}).
+
+\subsection{Epidemic control on networks}
+
+In network epidemiology the corresponding actions are immunization and vaccination. \citet{pastor2002} study immunization of scale-free networks, and \citet{cohen2003} propose acquaintance immunization, which needs no global knowledge of the network. \citet{nowzari2016} survey the analysis and control of spreading processes on networks. \citet{preciado2014} allocate protection resources against spreading processes by optimizing a spectral measure of the network, and \citet{li2024} quantify the benefit of customized vaccination strategies with a network-based optimization model. These approaches fix the allocation before the outbreak or optimize a spectral surrogate of its growth; DEFER instead acts on the realized cascade.
+
+\subsection{Network interdiction and optimization under uncertainty}
+
+Network interdiction chooses arcs or nodes to remove so as to degrade an opponent's objective. \citet{smith2020} survey the models and algorithms, \citet{cormican1998} study the stochastic version in which network data are uncertain when the interdictor acts, and \citet{janan2025} and \citet{bhuiyan2021} treat stochastic interdiction with restructuring and for cyber-security risk management. The staged-decision view is standard in stochastic programming: the decision at each stage may depend only on the information revealed so far (non-anticipativity), and models are solved over a scenario tree \citep{birge2011} or over sampled scenarios by sample average approximation \citep{kleywegt2002}. For blocking problems, \citet{taninmis2022,taninmis2024} give bilevel and Benders decomposition algorithms for the sampled problem. Section~\ref{sec:exp-ilp} uses a decomposition of this kind for the one-shot problem. Staged choices under uncertainty also appear in manufacturing network design \citep{gomezrocha2026}. Adaptivity gaps measure the loss from committing in advance in stochastic problems \citep{deangoemansvondrak2008,gupta2016}. DEFER re-solves its planning problem every round and commits only the exposed part of the plan, which is the pattern of receding-horizon control \citep{mayne2000}; its default planner uses dominator trees \citep{lengauer1979} on sampled live-edge subgraphs, as AdvancedGreedy does.
+

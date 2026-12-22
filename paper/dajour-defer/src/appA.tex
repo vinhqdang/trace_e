@@ -1,0 +1,45 @@
+\section{Proofs for Section~\ref{sec:defer}}\label{ec:defer-proofs}
+
+\begin{proof}[Proof of Lemma~\ref{lem:defer-free}]
+Fix the realization. A vertex can activate only in a round in which it is exposed to the current frontier. $\Pi(P)$ blocks $v\in P$ in the first round in which $v$ is exposed and before its trial, so $v$ never activates, as when $P$ is blocked at time $0$. A vertex outside $P$ faces, at each of its trials, the same set of active neighbors under both policies, by induction over the rounds. Hence the final active sets coincide, and vertices of $P$ that are never exposed are never blocked.
+
+With a delay of $\ell$ rounds, let $D_t(v)$ be the hop distance from $F_t$ to $v$ through vertices that are inactive and not effectively blocked. A path of length $k$ from $F_{t+1}$ to $v$ extends to a path of length at most $k+1$ from $F_t$, so $D_t(v)$ decreases by at most one per round. If $D_0(v)\le\ell+1$, both policies order $v$ at time $0$. Otherwise the lazy policy orders $v$ in the first round $t\ge1$ with $D_t(v)=\ell+1$. The earliest trial of $v$ is then in round $t+\ell$, and the block is effective from the start of that round, so $v$ never activates. Under the reference policy the block of $v$ is effective from round $\ell$ and $D_0(v)>\ell+1$, so $v$ never activates either. The induction above applies unchanged.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:defer-dominates}]
+\emph{(a)} Given $H_t$, both policies are fixed and the held-out differences $d_1,\dots,d_\theta$ are independent and identically distributed with mean $-\delta_t$ and variance $\sigma_t^2$: the samples are drawn after $H_t$ is fixed, and the future of the cascade given $H_t$ is an independent cascade from $F_t$ on the inactive, unblocked vertices, because the edges out of earlier active vertices have been tested already and the edges out of $F_t$ have not. Acceptance requires $\bar d>0$ for every $\kappa\ge0$, that is, $\bar d-\mathbb E\bar d>\delta_t$. The one-sided Chebyshev (Cantelli) inequality gives
+\[
+\Pr[\bar d-\mathbb E\bar d\ge\delta_t\mid H_t]\ \le\ \frac{\sigma_t^2/\theta}{\sigma_t^2/\theta+\delta_t^2}=\frac{\sigma_t^2}{\sigma_t^2+\theta\delta_t^2},
+\]
+and Hoeffding's inequality for variables in $[-M_t,M_t]$ gives $\exp(-\theta\delta_t^2/(2M_t^2))$.
+
+\emph{(b)} Multiply the first bound by the loss $\delta_t$. With $s=\sigma_t/\sqrt\theta$ the expected loss is at most $\delta_ts^2/(s^2+\delta_t^2)\le s/2$, since $s^2+\delta_t^2\ge2s\delta_t$. For the whole run, let $V_t(\pi)$ be the expected number of further activations when $\pi$ is followed from round $t$ on, given $H_t$. Let $\pi_t^-$ and $\pi_t$ be the standing policy before and after the test of round $t$. Both are feasible for the remaining budget and use only observed information, and executing one round of $\pi_t$ and continuing with it is $\pi_t$ itself, so
+\[
+V_t(\pi_t)=\mathbb E\bigl[\,|N_{t+1}|+V_{t+1}(\pi_{t+1}^-)\,\big|\,H_t,\text{held-out samples of round }t\bigr],
+\]
+where $\pi_{t+1}^-=\pi_t$ (a planned vertex that has become active is dropped from the plan, which changes nothing). If the plan is empty and the challenger is adopted without a test, $V_t(\pi_t)\le V_t(\pi_t^-)$: on every realization, a policy that blocks some vertices activates a subset of the vertices activated without blocking. If a test is made, $\mathbb E[V_t(\pi_t)-V_t(\pi_t^-)\mid H_t]\le\sigma_t/(2\sqrt\theta)$ by the bound above, because accepting a better challenger only lowers the left side and rejecting leaves it at zero. Adding these inequalities over the rounds, the terms $V_t$ telescope and
+\[
+\mathbb E[\sigma(\pi_{\mathrm D})]\le V_0(\Pi(P_0))+\frac1{2\sqrt\theta}\,\mathbb E\Bigl[\sum_t\sigma_t\Bigr].
+\]
+Finally $V_0(\Pi(P_0))=\FF(P_0)$ by Lemma~\ref{lem:defer-free}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:adaptivity-gap}]
+Blocking $a_i$, or any vertex on its path, at time $0$ saves at most $L+1$ vertices, and only if $a_i$ is activated, so the best one-shot saving is $p(L+1)$. If a policy waits one round, observes the $k$ active gateways and blocks the first path vertex behind one of them, it saves $L$ when $k\ge1$ and nothing when $k=0$, hence $L\Pr[k\ge1]=L(1-(1-p)^\Delta)$ in expectation.
+
+\emph{DEFER attains the larger value.} By Theorem~\ref{thm:defer-dominates} the expected saving of DEFER is at least $p(L+1)$ minus a term that vanishes as $\theta\to\infty$. Suppose waiting is strictly better. With probability tending to one every gateway is reached in some planning sample; then $w(a_i)=L+1=w_{\max}$, and the $r$-th path vertex has score $L+1-r$, exactly. Consider the candidate threshold $\tau=w_{\max}/2=(L+1)/2$ (grid index $j=1$). In round $0$ every exposed gateway has $q_{a_i}w(a_i)=p(L+1)<\tau$ because $p<1/2$, so nothing is blocked. In round $1$ the first path vertex of an active gateway has $q=1$ and score $L\ge(L+1)/2$, so it is blocked. The waiting policy is therefore among the finitely many candidates of line~\ref{alg:challenger}. By the law of large numbers the challenger chosen on the planning samples has, with probability tending to one, a true value at least as good as waiting, hence strictly better than the standing plan; $\bar d$ converges to a positive number while the margin $\kappa\,\widehat{\mathrm{sd}}(d)/\sqrt\theta$ tends to zero, so the challenger is accepted with probability tending to one. From then on Theorem~\ref{thm:defer-dominates}, applied from round $1$, bounds the further loss by $\frac1{2\sqrt\theta}\mathbb E\sum_{t\ge1}\sigma_t$, which tends to zero because there are at most $L+1$ rounds and $\sigma_t\le\Delta(L+1)$.
+
+\emph{Ratios.} The saving ratio is \eqref{eq:gap}; $1-(1-p)^\Delta=\Delta p+O(p^2)$ gives the limit $\Delta$. For the spreads, the one-shot plan leaves $(\Delta-1)p(L+1)$ and waiting leaves $\mathbb E[k+L(k-1)^+]=\Delta p+L\,(\Delta p-1+(1-p)^\Delta)$, using $\mathbb E[(k-1)^+]=\mathbb E[k]-\Pr[k\ge1]$. Their ratio tends to $\frac{(\Delta-1)p}{\Delta p-1+(1-p)^\Delta}$ as $L\to\infty$, and the denominator is $\binom\Delta2p^2+O(p^3)$, which gives $2/(\Delta p)$ as $p\to0$. The order of the limits matters: for fixed $L$ the ratio tends to $(\Delta-1)(L+1)/\Delta$ as $p\to0$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:structure}]
+Blocking gateway $a_i$ saves $1+cr$ vertices if it would have been activated, so $b$ gateways save $b\,p\,(1+cr)$. After waiting, $cN$ children are exposed with certainty of loss, each block saves $r$, and $\min(cN,b)$ can be blocked. Since $x\mapsto\min(cx,b)$ is concave, $\mathbb E[\min(cN,b)]\le\min\{c\Delta p,b\}$. Dividing $r\min\{c\Delta p,b\}$ by $b\,p\,(1+cr)$ gives \eqref{eq:structure}. If $b\ge\Delta$, or if $cp\ge1$, the minimum is at most one and the ratio is below one. For unequal probabilities replace $\Delta p$ by $\mathbb E[N]=\sum_ip_i$ and $bp$ by $\sum_{i\le b}p_{(i)}$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:pushdown}]
+Blocking $v$ now costs one unit, valued at $\lambda$, and loses nothing. Waiting loses $v$ and spends $c_v$ units with probability $q_v$, and nothing otherwise, while the protected set is the same by assumption, so its expected loss is $q_v(1+\lambda c_v)$. This is smaller than $\lambda$ if and only if $q_v(c_v+1/\lambda)<1$. The price $\lambda$ is held fixed, so the lemma says nothing about several vertices that are deferred at the same time.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:defer-complexity}]
+Drawing a sample is a graph search from $F_t$ that examines every out-edge of every reached vertex once and stores the live ones. AdvancedGreedy computes one dominator tree per sample and, after each pick, recomputes the tree only for samples in which the picked vertex is reached, so a sample is processed $1+\rho_t$ times on average; finding the best vertex scans the $n_t'$ candidates once per pick. Evaluating a policy on a sample is again a graph search, plus, for a threshold policy, one scan of the vertices that clear the threshold for each block. The $J+1$ candidates are evaluated on the planning samples and two policies on the held-out samples. Resetting work arrays costs $O(n)$ per evaluated policy. Edge outcomes are a deterministic function of a random key, the sample index and the edge, so a sample can be regenerated instead of stored; only the live edges of the current planning samples are kept.
+\end{proof}

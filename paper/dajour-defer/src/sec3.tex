@@ -1,0 +1,57 @@
+\section{Preliminaries}\label{sec:prelim}
+\subsection{The independent cascade model}\label{sec:ic-model}
+
+$G=(V,E)$ is a directed graph with $n=|V|$ vertices, $m=|E|$ edges and edge probabilities $p:E\to[0,1]$; an undirected network has both directions of every edge. A cascade starts from a seed set $S\subseteq V$ in round $0$. A vertex that becomes active in round $t$ makes one attempt, in round $t+1$, to activate each inactive out-neighbor $v$, and succeeds with probability $p(u,v)$, independently of all other attempts. Equivalently, a live-edge realization $\omega\in\{0,1\}^E$ is drawn in advance, each edge being live with probability $p_e$, and the cascade reaches the vertices connected to $S$ by live edges. For a blocked set $B\subseteq V\setminus S$ let $\Rspread(\omega,B)$ be the set of vertices reachable from $S$ by live edges that avoid $B$. The \emph{expected spread} is
+\begin{equation}\label{eq:spread}
+\FF(B)\;=\;\mathbb E_\omega\bigl[\,|\Rspread(\omega,B)\setminus S|\,\bigr].
+\end{equation}
+
+\subsection{Problem formulation}\label{sec:formalization}
+
+\begin{definition}[IMIN, one-shot]\label{def:imin}
+Given $G$, $p$, $S$ and a budget $b\in\mathbb N$, the influence minimization problem is
+\begin{equation}\label{eq:imin}
+\min_{B\subseteq V\setminus S,\ |B|\le b}\ \FF(B).
+\end{equation}
+\end{definition}
+
+\noindent \citet{xie2023} show that Problem~\eqref{eq:imin} is NP-hard and hard to approximate within any constant factor unless P$=$NP, and that $\FF$ is not supermodular under the IC model, so the $(1-1/e)$ guarantee available for influence \emph{maximization} \citep{kempe2003} does not transfer.
+
+In the adaptive problem the decision maker observes, at the start of round $t$, the sets $N_0=S,N_1,\dots,N_t$ of vertices activated so far, but not which edges are live. Let $h_t=(N_0,\dots,N_t)$ be this history, $A_t=\bigcup_{s\le t}N_s$ the active set and $F_t=N_t$ the \emph{frontier}, the vertices whose attempts take place next.
+
+\begin{definition}[Adaptive policy]\label{def:policy}
+An adaptive blocking policy $\pi$ maps each history $h_t$ (and the blocks made so far) to a set of inactive, unblocked vertices that are blocked before the attempts of round $t+1$, such that at most $b$ vertices are blocked in total. $\sigma(\pi)$ denotes the random number of vertices activated beyond $S$ when the cascade runs under $\pi$.
+\end{definition}
+
+\begin{definition}[IMIN, adaptive]\label{def:adaptive-imin}
+The adaptive influence minimization problem is
+\begin{equation}\label{eq:adaptive-imin}
+\min_{\pi}\ \mathbb E[\sigma(\pi)]\qquad\text{over all adaptive blocking policies with budget }b.
+\end{equation}
+\end{definition}
+
+A one-shot solution is the special case in which all blocks are made at $h_0$, so the optimal value of Problem~\eqref{eq:adaptive-imin} is never larger than that of Problem~\eqref{eq:imin}. The \emph{adaptivity gap} of an instance is the ratio of the two optimal values. This inequality compares optimal policies and does not say that a given adaptive heuristic is at least as good as a given one-shot heuristic; Section~\ref{sec:defer-theory} addresses that question. Table~\ref{tab:notation} lists the notation.
+
+\begin{table}[h]
+\centering
+\caption{Notation.}\label{tab:notation}
+\small
+\begin{tabular}{@{}ll@{}}
+\hline
+\up Symbol & Meaning \\
+\hline
+\up $G=(V,E)$, $n$, $m$, $p$ & graph, numbers of vertices and edges, activation probabilities \\
+$S$, $b$, $b_t$ & seed set, budget, budget remaining in round $t$ \\
+$\FF(B)$, $\sigma(\pi)$ & expected spread with blocked set $B$; random spread under policy $\pi$ \\
+$N_t$, $A_t$, $F_t$, $X_t$ & newly active, all active, frontier and exposed vertices in round $t$ \\
+$q_v$ & probability that exposed vertex $v$ is activated in the coming round \\
+$w(v)$ & mean number of vertices cut off by removing $v$, given that $v$ is reached \\
+$\Pi(P)$, $W(w,\tau)$ & plan policy (lazy commitment of $P$) and threshold policy \\
+$P_0$ & round-$0$ plan of the wrapped one-shot planner $\mathcal P$ \\
+$\theta_0$, $\theta$, $\kappa$, $J$ & samples in round $0$, samples per later step, test margin, number of thresholds \\
+$d_i$, $\sigma_t$, $\delta_t$ & held-out difference on sample $i$, its standard deviation, true disadvantage of the challenger \\
+$\lambda_t$, $c_v$ & local shadow price and number of inactive out-neighbors (DEFER-L only) \\
+\down $\Delta$, $L$, $c$, $r$ & gateways, path length, fan-out per gateway and region size in Section~\ref{sec:pushdown} \\
+\hline
+\end{tabular}
+\end{table}
