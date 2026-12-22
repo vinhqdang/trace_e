@@ -142,22 +142,21 @@ limits.
 
 ## Adaptive influence minimisation: DEFER
 
-`docs/DEFER.md` specifies DEFER, an adaptive vertex-blocking algorithm for
-the classic influence minimisation problem: plan on the current frontier
-with dominator-tree pricing, commit budget only to planned nodes that are
-exposed now (and, by the push-down rule, only when protecting them later
-would be dearer than one budget unit), observe the next round, re-plan.
-It comes with a deferral lemma (lazy commitment never changes the outcome),
-an unbounded adaptivity-gap theorem, weak dominance over the one-shot planner
-it wraps, and a complexity bound. `trace_e/blocking/imin.py` re-implements
-AdvancedGreedy, GreedyReplace and the SandIMIN lower-bound greedy on a shared
-sample set; `trace_e/eval/run_adaptive.py` runs all policies on the same
-realisations:
+Code, data and results of the paper *A Deferred Frontier Blocking Framework for Adaptive Influence Minimization and
+Network Decision-Making*. DEFER starts from the best available one-shot blocking plan, delays its blocks until the
+cascade is next to them, and changes to a price policy only when a test on fresh samples shows an improvement.
 
-```
-python -m trace_e.eval.run_adaptive --network cahepth --prob-model const --p 0.1 --n-seeds 20 --budgets 20,50,100
-scripts/run_adaptive_all.sh
-```
+**[REPRODUCE.md](REPRODUCE.md) gives step-by-step instructions for every table and figure**: environment, networks,
+random seeds, configurations, solver settings, commands and the names used in the result files.
+
+* `trace_e/adaptive/`: algorithms and competitors (`engine.py`), benchmark runner (`bench.py`), experiment definitions
+  (`suites.py`), statistics (`stats.py`), decomposition method (`benders.py`)
+* `scripts/run_revision_suite.py`, `scripts/revision_extra.py`, `scripts/revision_report.py`: experiments and report
+* `results/adaptive3/`: raw results of every run
+* `tests/test_adaptive_engine.py`, `tests/test_adaptive_stats.py`: tests against reference implementations
+
+`docs/DEFER.md`, `trace_e/blocking/imin.py` and `trace_e/eval/run_adaptive.py` belong to an earlier version of the
+algorithm and are kept for reference only.
 
 ## Problem C: sequential detect-and-contain (AVID)
 

@@ -3,6 +3,7 @@
     python scripts/revision_extra.py star      # star-of-paths with budget contention against the exact optimum
     python scripts/revision_extra.py trees     # tree networks: spread against the certified lower bound
     python scripts/revision_extra.py benders   # one-shot sample-average optimum by decomposition vs heuristics and DEFER
+    python scripts/revision_extra.py sigsize   # source-integrated sampling with up to 262,144 targets
     python scripts/revision_extra.py scaling   # time and memory (run on an otherwise idle machine)
 """
 import json
@@ -160,6 +161,32 @@ def trees():
         save("trees", po.map(tree_cell, cells, chunksize=1))
 
 
+SIZES = (4096, 16384, 65536, 262144)
+
+
+def sigsize_cell(a):
+    """One seed set: SIG plans from an increasing number of targets, and AG, on common evaluation samples."""
+    net, i, r0, b = a
+    cfg = {**bench.DEFAULTS, "network": net, "prob": "const", "r0": r0, "n_seeds": 10, "seed": 20270224}
+    g, p = bench.setup(cfg)
+    rng = np.random.default_rng([20270224, bench._G["cell"], i])
+    F = np.sort(rng.choice(np.flatnonzero(np.diff(g.indptr) > 0), 10, replace=False)).astype(np.int64)
+    forb = np.zeros(g.n, bool)
+    forb[F] = True
+    key = np.uint64(int(rng.integers(1, 2 ** 62)))
+    plans = {f"sig{k}": E.source_integrated_greedy(g.indptr, g.indices, p, bench._G["rev"], F, forb, key + np.uint64(k), k, b) for k in SIZES}
+    plans["ag"] = E.greedy(g.n, F, E.build_samples(g.indptr, g.indices, p, F, forb, key, 1000), b, -1.0)[0]
+    plans["none"] = np.zeros(0, np.int64)
+    ev = {k: float(E.evaluate(g.indptr, g.indices, p, F, forb, key + np.uint64(1), 4000, 0, P, np.zeros(g.n), 0.0, b).mean()) for k, P in plans.items()}
+    return dict(network=net, inst=i, r0=r0, b=b, **ev)
+
+
+def sigsize():
+    cells = [(n, i, 1.5, 20) for n in ("powergrid", "euroroad", "cagrqc", "lastfmasia", "gnutella08") for i in range(60)]
+    with Pool(int(os.environ.get("JOBS", 4))) as po:
+        save("sigsize", po.map(sigsize_cell, cells, chunksize=1))
+
+
 def scale_one(a):
     """Runs in its own process so that the peak resident memory belongs to one configuration."""
     import resource
@@ -230,4 +257,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "scale-one":
         print(json.dumps(scale_one(json.loads(sys.argv[2]))))
     else:
-        {"star": star, "trees": trees, "benders": benders, "scaling": scaling}[sys.argv[1]]()
+        {"star": star, "trees": trees, "benders": benders, "sigsize": sigsize, "scaling": scaling}[sys.argv[1]]()

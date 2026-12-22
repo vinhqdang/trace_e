@@ -45,10 +45,11 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 * Master seed: 20270222. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
   from `SeedSequence([master seed, cell hash, i])`. Policies of a cell share seed sets and realizations.
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
-* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two).
+* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two; 20270224 for the sample-size study of SIG).
 * Solver (decomposition study): HiGHS through `scipy.optimize.milp`, 60 s limit per instance, relative gap 0.
 * The suite definitions, including the primary analysis, were committed before the reported runs. Pilot runs used master
-  seeds 7 and 20270111 and are not used in the paper.
+  seeds 7 and 20270111 and are not used in the paper. A run with master seed 20270215 was stopped after one cell to correct
+  the accuracy of the price solver; that cell was deleted and the suites were restarted with the seed above.
 
 ### Names of the policies in the result files
 
@@ -76,6 +77,7 @@ python scripts/run_revision_suite.py sensitivity   # Section 5.6
 python scripts/revision_extra.py star              # Section 5.2
 python scripts/revision_extra.py trees             # Section 5.2
 python scripts/revision_extra.py benders           # Section 5.7
+python scripts/revision_extra.py sigsize           # Appendix B
 python scripts/revision_extra.py scaling           # Section 5.8 (idle machine)
 ```
 
@@ -91,4 +93,4 @@ python scripts/revision_report.py      # writes paper/dajour-defer/tables/*.tex,
 ```
 
 The script rebuilds the parts whose raw results are present; name parts (`main`, `equal`, `rivals`, `star`, `trees`, `synthetic`, `robustness`,
-`sensitivity`, `benders`, `scaling`) to rebuild only those.
+`sensitivity`, `benders`, `sigsize`, `scaling`) to rebuild only those.

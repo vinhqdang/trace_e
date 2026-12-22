@@ -474,6 +474,15 @@ def part_benders():
     tex("benders", tabular("lrrrrrrrrrrr", r" & \multicolumn{3}{c}{exact one-shot problem} & AG gap & \multicolumn{4}{c}{saved, one-shot and lazy (\%)} & \multicolumn{3}{c}{saved, adaptive (\%)} \\" "\n" r"Network & solved & sec. & DEFER sec. & (\%) & AG & GR & exact & exact+P & DEFER-P & DEFER & exact+DEFER", rows))
 
 
+def part_sigsize():
+    T = pd.DataFrame(json.load(open(os.path.join(OUT, "sigsize.json"))))
+    cols = [("sig4096", "SIG, 4,096 targets"), ("sig16384", "SIG, 16,384 targets"), ("sig65536", "SIG, 65,536 targets"), ("sig262144", "SIG, 262,144 targets"), ("ag", "AG, 1,000 samples")]
+    nets = list(T.network.unique())
+    L = {k: {x: float(1 - z[k].sum() / z.none.sum()) for x, z in T.groupby("network")} for k, _ in cols}
+    REP["sigsize"] = L | {"big_minus_default": stats.pooled([((z.sig16384 - z.sig262144) / z.none.mean()).to_numpy() for _, z in T.groupby("network")])}
+    tex("sigsize", tabular("l" + "r" * (len(nets) + 1), "Plan & " + " & ".join(NET[x] for x in nets) + " & mean", [f"{l} & " + " & ".join(pct(L[k][x]) for x in nets) + f" & {pct(np.mean(list(L[k].values())))}" for k, l in cols]))
+
+
 def part_scaling():
     T = json.load(open(os.path.join(OUT, "scaling.json")))
     rows = []
@@ -493,7 +502,7 @@ if __name__ == "__main__":
     rp = os.path.join(OUT, "report.json")
     if os.path.exists(rp):
         REP.update(json.load(open(rp)))
-    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "scaling") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
+    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "sigsize", "scaling") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
     for p in parts:
         REP.pop(p, None)
         globals()["part_" + p]()
