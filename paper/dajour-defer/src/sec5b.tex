@@ -52,8 +52,26 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 
 \paragraph{Sensitivity to one network} On the Internet topology a constant probability with the prescribed $R_0$ is so small that fewer than two vertices are reached without blocking, and percentages of such a spread are noisy. Without this network the primary conclusions are the same (Table~\ref{tab:main-noas}): the gain over SIG is $4.0$, $6.8$ and $10.9$ pp and the gain over BEST-1 $1.5$, $2.2$ and $3.0$ pp in the supercritical models.
 
-@@EQUAL@@
+\paragraph{Equal sampling effort} One could suspect that DEFER is better only because it draws more samples in total than a one-shot plan. Table~\ref{tab:equal} gives AG and GR as many samples as the most demanding DEFER run on the same instance, on average about $14{,}700$ instead of $1000$ at $R_0=1.5$. The larger sample does not improve AG measurably ($0.4$ and $0.3$ pp, intervals containing zero), and the advantage of DEFER is unchanged: $12.9$ pp over AG-E and $6.1$ pp over GR-E at $R_0=1.5$. The limit of a one-shot plan here is that it is made before the cascade is seen, not that it is estimated badly. @@EFFORT@@
 
-@@RIVALS@@
+\begin{table}[t]
+\centering
+\caption{Equal sampling effort: DEFER compared with AG and GR and with their versions AG-E and GR-E that use as many samples as DEFER; $b=20$, five networks (power-grid, euroroad, ca-GrQc, LastFM-Asia, p2p-Gnutella08), constant probabilities. Entries in percentage points with $95\%$ intervals; Holm correction over seven tests for each $R_0$. The last column shows what the additional samples are worth to AG.}\label{tab:equal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/equal}}
+\end{table}
+
+\paragraph{Parameters of the adaptive competitors} The policies of \citet{shi2019} have a parameter, the installment or the tolerance. Table~\ref{tab:rivals} varies both at $R_0=1.5$ and $b=20$. DEFER is better than every version in the pooled comparison, by $10.6$ pp or more. On single networks a well-chosen installment can be better: on LastFM-Asia the $k$-R policy with $b/2$ or $b/3$ per round and the $\alpha$-T policy with $\alpha\le0.2$ prevent more than DEFER, by up to $4.3$ pp, and on ca-GrQc three versions do, by up to $0.8$ pp. No single parameter value is good on all networks. On euroroad every version prevents about half of the spread, and DEFER $98\%$.
+
+\begin{table}[t]
+\centering
+\caption{Spread prevented (in percent) by the adaptive policies of \citet{shi2019} with different parameters, by BEST-1 and by DEFER; constant probabilities, $R_0=1.5$, $b=20$. Last column: pooled difference with $95\%$ interval, Holm correction over ten tests.}\label{tab:rivals}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/rivals}}
+\end{table}
+
+@@TOL@@
 
 @@REST@@
