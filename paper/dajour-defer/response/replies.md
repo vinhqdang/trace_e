@@ -13,8 +13,8 @@ The availability statement now has one wording in the manuscript, on the title p
 ## E2
 We chose the first option and give a guarantee that is valid for the criterion as implemented. The new Theorem 2 (Section 4.4, proof in Appendix A) makes no assumption that accepted replacements are truly better.
 
-- Part (a) bounds the probability that the held-out test accepts a replacement that is worse by δ: at most σ²/(σ² + θδ²), where σ is the standard deviation of one held-out difference and θ the number of held-out samples. An exponential bound holds as well when the difference is bounded.
-- Part (b) bounds the total expected loss of a whole run: E[spread of DEFER] ≤ E[spread of the initial one-shot plan] + (1/(2√θ)) E[Σ σ_t], where the sum is over the rounds in which a test is made.
+- Part (a) bounds the probability that the held-out test accepts a replacement that is worse by δ: at most sd²/(sd² + θδ²), where sd is the standard deviation of one held-out difference and θ the number of held-out samples. An exponential bound holds as well when the difference is bounded.
+- Part (b) bounds the total expected loss of a whole run: E[spread of DEFER] ≤ E[spread of the initial one-shot plan] + (1/(2√θ)) E[Σ sd_t], where the sum is over the rounds in which a test is made.
 
 The text after the theorem states what this does and does not mean: at finite θ DEFER can be worse than its initial plan, by at most the second term. The statement of weak dominance is now only the limit for θ → ∞, and it is labelled as such. Table 4 lists, for every variant, whether it has a guarantee or is a heuristic. We also measured the quantities in the theorem: Section 5.6 reports how often an inferior replacement was accepted and what it cost. The abstract, introduction, discussion and conclusion were revised accordingly.
 
@@ -25,6 +25,7 @@ The statistical analysis was redone from the beginning, on new and larger experi
 - Tests: we use a two-sided paired sign-flip permutation test of the studentized mean, a 95% bootstrap interval that resamples seed sets, and the standardized paired effect size. The former criterion of two standard errors is gone.
 - Multiple comparisons: p-values are adjusted by Holm's method within each family of comparisons, and discoveries at a false discovery rate of 5% are counted as well. The word "significant" is used only for Holm-adjusted results.
 - Primary and exploratory analyses: the primary analysis (DEFER against three reference methods, pooled over networks and budgets within five probability models, 15 tests) was fixed before the runs. Comparisons in single cells are labelled secondary, and the analysis of network structure in Section 5.4 is labelled exploratory. Pilot runs used other random seeds and do not enter any result.
+- Disclosure: Section 5.1 lists the four analyses that were added after the main runs had been seen. It also reports that a first start of the final runs was stopped after one cell, because the price equation was not solved accurately enough for large prices; the solver was corrected, that result was deleted and all runs were restarted with new seeds.
 
 {{E3_result}} All claims in the abstract, introduction, results, discussion and conclusion were rewritten to match these analyses.
 
@@ -41,16 +42,16 @@ The Associate Editor is right that, in the first submission, dominance and the u
 ## A3
 The local push-down rule is no longer part of DEFER. It is kept as an ablation (DEFER-L), and Section 4.5 explains why it fails when several deferred targets compete for the same units (Remark 1).
 
-Its replacement is global and aware of the budget. All exposed vertices are ranked by one index that contains the price of a unit used elsewhere or later. The price is not estimated from the plan: it is chosen from a grid by simulating the whole remaining process with the budget that is actually left, so contention is part of the comparison. The choice is accepted only after a test on fresh samples. Theorem 1 shows that the policy has an explicit cost bound on every graph, is optimal for the priced problem on trees, and yields a lower bound on the spread of every adaptive policy with the same budget. The paragraph "Budget and feasibility" in Section 4.2 states how the budget is managed when several targets are exposed at once. {{A3_result}}
+Its replacement is global and aware of the budget. All exposed vertices are ranked by one index that contains the price of a unit used elsewhere or later. The price is not estimated from the plan: it is chosen from a grid by simulating the whole remaining process with the budget that is actually left, so contention is part of the comparison. The choice is accepted only after a test on fresh samples. Theorem 1 shows that the policy has an explicit cost bound on every graph, is optimal for the priced problem on forests with at most one seed per tree, and there yields a lower bound on the spread of every adaptive policy with the same budget. The paragraph "Budget and feasibility" in Section 4.2 states how the budget is managed when several targets are exposed at once. {{A3_result}}
 
 ## A4
-Proposition 1 gives conditions in terms of the number of exposed alternatives per unit of budget, the activation probability, the fan-out and the length of the process behind a gateway, also for unequal probabilities. It resolves the contradiction in the first submission: a frontier that touches many alternatives favors waiting, whereas a likely gateway with many children favors blocking at once, which is why low-degree lattices gain more than hub-dominated graphs. Section 5.4 examines this on six families of synthetic networks, four levels of R0 and three budgets. {{A4_result}}
+Proposition 1 gives conditions in terms of the number of exposed alternatives per unit of budget, the activation probability, the fan-out and the length of the process behind a gateway, also for unequal probabilities. It removes the contradiction in the first submission: a frontier that touches many alternatives favors waiting, whereas a likely gateway with many children favors blocking at once. This suggests, but does not prove for general graphs, why low-degree lattices gain more than hub-dominated graphs. Section 5.4 examines this on six families of synthetic networks, four levels of R0 and three budgets. {{A4_result}}
 
 Structural failures of vertices and edges, random and targeted at hubs, are studied in Section 5.5. {{A4_fail}}
 
 ## A5
 - Existing adaptive methods: both policies of Shi et al. (2019) are in all benchmarks, and Section 5.3 also varies their parameters.
-- Sampling budgets: all methods share one sampling engine, and all adaptive methods draw 800 samples per round. In addition, two one-shot baselines (AG-E and GR-E) receive as many samples as the most demanding DEFER run on the same instance. {{A5_result}}
+- Sampling budgets: all methods share one sampling engine, and all adaptive methods draw 800 samples per round. In addition, two one-shot baselines (AG-E and GR-E) receive as many samples as the most demanding DEFER run on the same instance, and BEST-1 is also computed with 20,000 samples and 65,536 sampled targets. {{A5_result}}
 - Strongest one-shot plan: DEFER is compared with the best of three one-shot plans, which is also the plan it starts from. This comparison isolates the value of adapting.
 - Computation and stopping: all methods run on the same machine with one thread per run and stop when the cascade dies out or the budget is spent.
 
@@ -72,13 +73,13 @@ We separated three kinds of statements throughout: worst-case theory (Section 4)
 For the repository see our reply to the Editor-in-Chief, point 1. The notation is collected in Table 3 and used consistently; Algorithm 1 was rewritten line by line with explicit budget updates; Table 4 labels every variant as guaranteed or heuristic; and all tables were regenerated from the raw results by one program, so that numbers in different tables agree.
 
 ## R1.1
-We agree that this was a serious gap. We implemented both policies of Shi et al. (2019), the k-R installment policy and the α-T tolerance policy, for the independent cascade model, with the same sampling engine and the same number of samples per round as DEFER. They are included in all benchmarks (Sections 5.2 to 5.5), and their parameters are varied in Section 5.3. The primary analysis compares DEFER with the better of the two. {{A1_result}} Section 2.2 and Table 2 give the technical comparison.
+We agree that this was a serious gap. We implemented both policies of Shi et al. (2019), the k-R installment policy and the α-T tolerance policy, for the independent cascade model, with the same sampling engine and the same number of samples per round as DEFER. They are included in all benchmarks (Sections 5.2 to 5.5), and their parameters are varied in Section 5.3. During our own checks we noticed that our first version of the α-T rule can never wait in round 0, because its tolerance is relative to the initial expected spread. We therefore added the original rule, whose tolerance is a fraction of the reachable vertices, with seven tolerances on the same seed sets and cascades. The primary analysis compares DEFER with the better of the two. {{A1_result}} Section 2.2 and Table 2 give the technical comparison.
 
 ## R1.2
 The reviewer's observation is correct for the first submission, and it led us to change the algorithm.
 
 - One algorithm, both results: the push-down rule was replaced by price policies, which put one price on every unit of budget and are accepted only after a test on fresh samples. The resulting algorithm satisfies the finite-sample guarantee (Theorem 2) and also attains the unbounded gap on the star of paths (Theorem 3).
-- Bounded test error: Theorem 2 bounds the probability of accepting a replacement that is worse by δ by σ²/(σ² + θδ²), and the total expected loss of a run by (1/(2√θ)) E[Σ σ_t].
+- Bounded test error: Theorem 2 bounds the probability of accepting a replacement that is worse by δ by sd²/(sd² + θδ²), and the total expected loss of a run by (1/(2√θ)) E[Σ sd_t].
 - Clear labels: Table 4 states which claims hold for which variant. The variant without price policies (DEFER-P) still equals the one-shot plan on the star of paths, and the old push-down rule (DEFER-L) still has no guarantee; both are kept as ablations only.
 
 ## R1.3
@@ -92,8 +93,8 @@ We followed this suggestion and went one step further.
 ## R1.4
 The reviewer is right, and the old criteria were removed.
 
-- Theory: Proposition 1 shows that the effect of fan-out is not what we had written. A frontier with many exposed alternatives per unit of budget favors waiting, but a likely gateway with many children (a hub) favors blocking at once, because reacting later would require blocking all its children. This agrees with the observation that grids and Watts-Strogatz networks gain more than Barabási-Albert graphs.
-- Evidence: Section 5.4 tests the prediction on six network families, four levels of R0 and three budgets. {{A4_result}}
+- Theory: Proposition 1 shows that the effect of fan-out is not what we had written. A frontier with many exposed alternatives per unit of budget favors waiting, but a likely gateway with many children (a hub) favors blocking at once, because reacting later would require blocking all its children. This is consistent with the observation that grids and Watts-Strogatz networks gain more than Barabási-Albert graphs. The proposition covers stars only, so for general graphs we present this as an explanation supported by experiments, not as a theorem.
+- Evidence: Section 5.4 examines this on six network families, four levels of R0 and three budgets. {{A4_result}}
 - Text: the claim about high-fan-out gatekeepers was deleted, and the practical criteria in Section 6 are stated in terms of the quantities that the theory and the experiments support.
 
 ## R1.5
@@ -105,7 +106,7 @@ We thank the reviewer for this point and addressed it in theory and in experimen
 - Problem formulation: temporary immunization with release under the linear threshold model, against permanent blocks under the independent cascade model.
 - Information structure: activations are observed round by round in both; we also test incomplete and delayed observation.
 - Decision policies: an installment of k nodes per round or a tolerance on the expected spread, against a price of a unit of budget that is propagated through the network and decides when a block is worth making.
-- Guarantees: an approximation factor relative to the best policy of the same installment form, against a finite-sample bound relative to any one-shot plan, together with a lower bound on the spread of every adaptive policy on trees.
+- Guarantees: an approximation factor relative to the best policy of the same installment form, against a finite-sample bound relative to any one-shot plan, together with a lower bound on the spread of every adaptive policy on forests with at most one seed per tree.
 - Complexity: stated for both.
 
 We state explicitly that adaptivity itself is not our contribution. Both policies of Shi et al. were implemented and are part of all benchmarks. {{A1_result}}
@@ -113,8 +114,8 @@ We state explicitly that adaptivity itself is not our contribution. Both policie
 ## R2.2
 We derived the two bounds that the reviewer asks for (Theorem 2, proof in Appendix A).
 
-- Probability of accepting an inferior replacement: at most σ²/(σ² + θδ²) for a replacement that is worse by δ, where σ is the standard deviation of a single held-out difference and θ the number of held-out samples.
-- Expected regret: at most σ_t/(2√θ) in a round and at most (1/(2√θ)) E[Σ σ_t] over the run, relative to the initial one-shot plan.
+- Probability of accepting an inferior replacement: at most sd²/(sd² + θδ²) for a replacement that is worse by δ, where sd is the standard deviation of a single held-out difference and θ the number of held-out samples.
+- Expected regret: at most sd_t/(2√θ) in a round and at most (1/(2√θ)) E[Σ sd_t] over the run, relative to the initial one-shot plan.
 
 The bounds hold for the rule as implemented, for any sample size, and the text distinguishes them from the idealized limit θ → ∞. The held-out samples are drawn independently of the samples that select the challenger, so there is no residual selection bias in the test. Section 5.6 compares the bound with the observed frequency and cost of wrong replacements. {{R2_2_result}}
 
@@ -122,22 +123,22 @@ The bounds hold for the rule as implemented, for any sample size, and the text d
 We developed the global, budget-aware formulation that the reviewer proposes, and it replaces the push-down rule in DEFER.
 
 - Formulation: relaxing the budget with one price λ per block leads to a fixed-point equation for the capped cost of every arc, and to an index that ranks all exposed vertices on one scale (Section 4.1).
-- Theory: Theorem 1 gives a cost bound for this policy on every graph, optimality for the priced problem on trees, and a lower bound on the spread of any adaptive policy with the same budget.
+- Theory: Theorem 1 gives a cost bound for this policy on every graph, and, on forests with at most one seed per tree, optimality for the priced problem and a lower bound on the spread of any adaptive policy with the same budget.
 - Contention: the price is chosen by simulating the remaining process with the budget that is actually left, so several deferred targets that call on the same units are part of the comparison.
 - When push-down helps or hurts: Section 4.5 analyses the old rule (Lemma 2, Remark 1), and Section 5.2 compares it with the exact optimum on {{N_star}} star instances with budget contention. {{A3_result}}
 
 ## R2.4
 - Theory: Proposition 1 relates the gain to activation probability, fan-out, the size of the region behind a gateway and the budget, and covers unequal probabilities. Waiting cannot help if the budget covers all exposed gateways, or if an exposed gateway needs at least one unit of budget on average after waiting.
-- General topologies: parts (a) and (b) of Theorem 1 hold on every graph, and parts (c) and (d) on every forest with arbitrary edge probabilities, so the results are not limited to stars.
+- General topologies: parts (a) and (b) of Theorem 1 hold on every graph, and parts (c) and (d) on every forest with at most one seed per tree and arbitrary edge probabilities, so the results are not limited to stars.
 - Heterogeneous probabilities: a heterogeneous model, in which most edges are much weaker or much stronger than the mean, is one of the five probability models of the main benchmark.
 - Experiments: Section 5.2 varies all four quantities on stars and tests four kinds of trees, and Section 5.4 examines six network families. {{A4_result}}
 
 The text states that the unbounded gap is a worst-case result about a constructed family and says nothing about how often such structure occurs.
 
 ## R2.5
-Both adaptive policies of Shi et al. (2019) are now implemented and compared on all networks, and their parameters are varied. {{A1_result}}
+Both adaptive policies of Shi et al. (2019) are now implemented and compared on all networks, and their parameters are varied. The α-T rule is included in two versions, one of which uses the original scaling of the tolerance. {{A1_result}}
 
-We also strengthened the one-shot side. The comparison includes source-integrated sampling (2026), the most recent method we know of. It optimizes the same lower bound as the Sandwich family but computes the contribution of the first step in closed form, and we use it in place of the Sandwich method of the first submission. DEFER is compared with this method and with the best of all one-shot plans. {{E3_result}}
+We also strengthened the one-shot side. The comparison includes source-integrated sampling (2026), the most recent method we know of. It optimizes the same lower bound as the Sandwich family but computes the contribution of the first step in closed form, and we use it in place of the Sandwich method of the first submission. DEFER is compared with this method and with the best of all one-shot plans. We implemented the method from its published description, with a fixed sample size instead of the adaptive stopping rule, and say so in Sections 5.1 and 6.2. {{E3_result}}
 
 ## R2.6
 - Tests: the rule of two standard errors was replaced by a paired sign-flip permutation test with 50,000 permutations.
@@ -149,7 +150,7 @@ We also strengthened the one-shot side. The comparison includes source-integrate
 {{E3_result}}
 
 ## R2.7
-The old synthetic experiments were discarded. In the new design probabilities are not chosen by hand: they follow from fixed values of the reproduction number R0 (0.8, 1.2 and 1.5 for the empirical networks; 0.9, 1.2, 1.5 and 2.0 for the synthetic ones). The networks, budgets, replications and the primary analysis were fixed before the reported runs, and pilot runs used different random seeds. Section 5.1 describes this procedure, including the pilots.
+The old synthetic experiments were discarded. In the new design probabilities are not chosen by hand: they follow from fixed values of the reproduction number R0 (0.8, 1.2 and 1.5 for the empirical networks; 0.9, 1.2, 1.5 and 2.0 for the synthetic ones). The networks, budgets, replications and the primary analysis were fixed before the reported runs, and pilot runs used different random seeds. Section 5.1 describes this procedure, including the pilots, a stopped first run and the four analyses that were added later.
 
 Sensitivity is reported for the edge probability and the budget (Sections 5.3 and 5.4), density and topology (Section 5.4), the number and the selection of the seeds, and all parameters of the algorithm (Section 5.6). {{R2_7_result}}
 
@@ -172,7 +173,7 @@ We agree and withdrew the conclusions about exact methods, together with the sce
 - Deferred vertices: a planned vertex that is not yet exposed stays in the plan; if it becomes active it is dropped and its unit returns to the budget; if it is never exposed it costs nothing. Lemma 1 shows that this deferral does not change the outcome of a fixed plan.
 - Multiple exposed targets: they are ranked by the price index, and the budget is spent in this order. The number of blocks never exceeds the budget.
 - Shadow price: the minimum marginal saving is no longer used in DEFER. Section 4.5 explains what it measures, the saving lost when a single unit is removed, and why it is the wrong price when several deferred targets call on the same units. The price is now chosen by simulation from a geometric grid.
-- Sensitivity: Section 5.6 compares alternative price rules, including the old one and one based on savings from dominator trees. {{R2_12_result}}
+- Sensitivity: Section 5.6 compares alternative price rules for the old algorithm (minimum, mean and median marginal saving, and the saving of the next unit) and the rule based on savings from dominator trees. {{R2_12_result}}
 
 ## R2.13
 We agree with this reading of the first submission. The revised manuscript states, for each finding, where it holds.
