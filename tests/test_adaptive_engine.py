@@ -80,3 +80,19 @@ def test_lazy_commitment_equals_blocking_at_time_zero():
         a = E.episode(g.indptr, g.indices, g.weights, live, F, 12, 0, P, 10, np.uint64(r))
         b = E.episode(g.indptr, g.indices, g.weights, live, F, 12, 1, P, 10, np.uint64(r), margin=1e18)
         assert a[0] == b[0] and b[1] <= a[1]
+
+
+def test_benders_matches_enumeration():
+    from itertools import combinations
+    from trace_e.adaptive.benders import solve
+    g = to_csr(load_network("ws:16:k=4:p=0.2", seed=4))
+    g.weights[:] = 0.4
+    F = np.array([0, 7])
+    forb = np.zeros(g.n, bool)
+    forb[F] = True
+    for b in (1, 2, 3):
+        B, val, lb, it, _, ok = solve(g, g.weights, F, b, 15, 11)
+        w = np.zeros(g.n)
+        best = min(E.evaluate(g.indptr, g.indices, g.weights, F, forb, np.uint64(11), 15, 0, np.array(c), w, 0.0, b).mean()
+                   for c in combinations([v for v in range(g.n) if v not in F], b))
+        assert ok and abs(val - best) < 1e-9 and abs(lb - best) < 1e-6

@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "results", "adaptive2")
 
 DEFAULTS = dict(network="karate", prob="const", p=0.1, r0=None, n_seeds=10, seed_rule="random", budgets=[5, 10, 20],
-                instances=40, draws=10, theta=200, seed=20270111, net_seed=0,
+                instances=40, draws=10, theta=200, theta0=2000, seed=20270122, net_seed=0,
                 policies=["none", "proximity", "ag", "gr", "commit", "kR", "aT", "nopush", "defer", "deferB", "ag_eq"],
                 world={}, margin=1.0, lam_rule=0, delay=0, horizon=0, detect=1.0, theta_check=0, max_eq=20000)
 METRICS = ["spread", "used", "rounds", "samples", "tests", "swaps", "bound", "bad", "regret", "thr", "time"]
@@ -118,19 +118,22 @@ def _instance(job):
                 l &= ~x[g.indices]
     forb = np.zeros(g.n, bool)
     forb[seeds] = True
-    th = cfg["theta"]
+    th, th0 = cfg["theta"], cfg["theta0"]
     key0 = np.uint64(int(r_plan.integers(1, 2 ** 62)))
     pol, bud = cfg["policies"], cfg["budgets"]
     R = np.zeros((len(pol), len(bud), cfg["draws"], len(METRICS)))
-    S = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, key0, th)
+    S = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, key0, th0)
     t0 = time.perf_counter()
     ag_all, _, _, reach0 = E.greedy(g.n, seeds, S, max(bud), -1.0)
     t_ag = time.perf_counter() - t0
+    ag_small = None
+    if any(q.endswith("@small") for q in pol):  # start plan from theta samples only (protocol of the first version)
+        ag_small = E.greedy(g.n, seeds, E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64(int(key0) + 5), th), max(bud), -1.0)[0]
     none = np.empty(0, np.int64)
 
     def run(policy, plan, b, d, **kw):
         a = dict(margin=cfg["margin"], lam_rule=cfg["lam_rule"], delay=cfg["delay"], horizon=cfg["horizon"], detect=cfg["detect"],
-                 theta_check=cfg["theta_check"])
+                 theta_check=cfg["theta_check"], theta0=th0)
         a.update(kw)
         t = time.perf_counter()
         r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, th, np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62), **a)
@@ -144,12 +147,15 @@ def _instance(job):
                 continue
             extra_t, extra_s = 0.0, 0
             base, _, arg = name.partition("@")
+            start = ag
+            if arg == "small":
+                start, arg = ag_small[:b], ""
             if base in ("proximity", "ag", "gr", "lsbm"):
                 t = time.perf_counter()
-                plan = {"proximity": lambda: proximity(g, seeds, b), "ag": lambda: ag}.get(
+                plan = {"proximity": lambda: proximity(g, seeds, b), "ag": lambda: start}.get(
                     base, lambda: E.lsbm(g.n, seeds, S, b) if base == "lsbm" else E.greedy_replace(g.indptr, g.indices, seeds, S, b))()
                 extra_t = t_ag if base == "ag" else time.perf_counter() - t
-                extra_s = 0 if base == "proximity" else th
+                extra_s = 0 if base == "proximity" else th0 if start is ag else th
             for d in range(cfg["draws"]):
                 kw = {}
                 if base == "none":
@@ -168,16 +174,16 @@ def _instance(job):
                         kw["horizon"] = int(arg[1:])
                     if arg.startswith("m"):
                         kw["margin"] = float(arg[1:])
-                    r = run(pid, ag if pid < 4 else none, b, d, **kw)
+                    r = run(pid, start if pid < 4 else none, b, d, **kw)
                     if pid < 4:
-                        extra_t, extra_s = t_ag, th
+                        extra_t, extra_s = t_ag, th0 if start is ag else th
                 r[3] += extra_s
                 r[-1] += extra_t
                 R[k, j, d] = r
-                if base in ("nopush", "defer", "deferB"):
+                if base in ("nopush", "defer", "deferB") and start is ag:
                     eq_n = max(eq_n, int(r[3]))
         if "ag_eq" in pol:  # one-shot AG given as many samples as the most demanding DEFER run of this instance and budget
-            eq_n = min(max(eq_n, th), cfg["max_eq"])
+            eq_n = min(max(eq_n, th0), cfg["max_eq"])
             t = time.perf_counter()
             S2 = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64((int(key0) + 13) % 2 ** 62), eq_n)
             pl = E.greedy(g.n, seeds, S2, b, -1.0)[0]

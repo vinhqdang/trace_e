@@ -512,7 +512,7 @@ def evaluate(indptr, indices, p, F, forb, key, theta, kind, plan, w, tau, b):
 # ---------------------------------------------------------------- episodes ---
 @njit(cache=True)
 def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, margin=1.0, k_per_round=1, alpha=0.0,
-            lam_rule=0, n_tau=12, delay=0, horizon=0, detect=1.0, theta_check=0, max_rounds=100000):
+            lam_rule=0, n_tau=12, delay=0, horizon=0, detect=1.0, theta_check=0, theta0=0, max_rounds=100000):
     """Run one policy on one realized cascade.
 
     margin       a replacement must improve the held-out mean by more than margin * SE
@@ -521,6 +521,9 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
     horizon      lazily commit planned vertices up to horizon extra hops ahead of the frontier
     detect       probability per round that an active, still undetected vertex is detected
     theta_check  > 0: re-estimate every accepted replacement on this many independent samples (diagnostic only)
+
+    theta0       sample size of the re-planning competitors (policies 4-6) in round 0; later rounds use 2*theta, which is
+                 what DEFER draws per round (planning + held-out)
 
     Returns spread, blocks used, rounds, samples drawn, tests, swaps, sum of sd/(2 sqrt(theta)) over tests,
     swaps that are inferior on the check samples, total check regret, rounds with a threshold policy standing.
@@ -561,8 +564,9 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                 if t == 0:
                     act = P
             elif policy >= 4:
-                S = build_samples(indptr, indices, p, F, forb, subkey(rk, 1), theta)
-                nsamp += theta
+                th = theta if theta0 == 0 else (theta0 if t == 0 else 2 * theta)
+                S = build_samples(indptr, indices, p, F, forb, subkey(rk, 1), th)
+                nsamp += th
                 want = left if policy != 5 else min(left, k_per_round)
                 act, marg, _, _ = greedy(n, F, S, want, alpha if policy == 6 else -1.0)
             else:

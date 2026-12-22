@@ -1,0 +1,91 @@
+"""Statistics of the revised study: the seed set is the unit of analysis.
+
+For a contrast A vs B in one cell and budget, the realized cascades of a seed set are averaged first, giving one
+paired difference per seed set. Reported: relative reduction 1 - mean(A)/mean(B) with a seed-set bootstrap 95% CI,
+the paired standardized effect d_z = mean/sd, and a two-sided studentized sign-flip p-value. Families of p-values are
+adjusted by Holm (family-wise error) and Benjamini-Hochberg (false discovery rate).
+"""
+from __future__ import annotations
+
+import glob
+import os
+
+import numpy as np
+import pandas as pd
+
+from . import bench
+
+FLIPS, BOOT = 50000, 5000
+
+
+def contrast(a, b, seed=0):
+    """a, b: arrays [seed set] of mean spreads."""
+    rng = np.random.default_rng(seed)
+    d = b - a
+    n = len(d)
+    sd = d.std(ddof=1)
+    if sd < 1e-12:
+        p = 1.0
+    else:
+        t = abs(d.mean()) / (sd / n ** 0.5)
+        ss = (d ** 2).sum()
+        cnt = 0
+        for _ in range(FLIPS // 5000):
+            m = (rng.integers(0, 2, (5000, n), dtype=np.int8) * 2 - 1) @ d / n
+            s = np.sqrt(np.maximum(ss - n * m ** 2, 1e-300) / (n - 1))
+            cnt += int((np.abs(m) / (s / n ** 0.5) >= t - 1e-9).sum())
+        p = (cnt + 1) / (FLIPS + 1)
+    ix = rng.integers(0, n, (BOOT, n))
+    ma, mb = a[ix].mean(1), b[ix].mean(1)
+    rel = 1 - ma / np.maximum(mb, 1e-9)
+    diff = mb - ma
+    return dict(n=n, mean_a=a.mean(), mean_b=b.mean(), diff=d.mean(), diff_lo=np.quantile(diff, 0.025), diff_hi=np.quantile(diff, 0.975),
+                rel=1 - a.mean() / max(b.mean(), 1e-9), lo=np.quantile(rel, 0.025), hi=np.quantile(rel, 0.975), dz=d.mean() / sd if sd > 1e-12 else 0.0, p=p)
+
+
+def holm(p):
+    p = np.asarray(p, float)
+    o = np.argsort(p)
+    adj = np.minimum(1, np.maximum.accumulate((len(p) - np.arange(len(p))) * p[o]))
+    out = np.empty_like(adj)
+    out[o] = adj
+    return out
+
+
+def bh(p):
+    p = np.asarray(p, float)
+    o = np.argsort(p)[::-1]
+    adj = np.minimum(1, np.minimum.accumulate(len(p) / (len(p) - np.arange(len(p))) * p[o]))
+    out = np.empty_like(adj)
+    out[o] = adj
+    return out
+
+
+def cells(suite):
+    for f in sorted(glob.glob(os.path.join(bench.OUT, suite, "*.npz"))):
+        yield bench.load(f)
+
+
+def table(suite, A, B, select=lambda c: True):
+    """One row per cell and budget for the contrast A vs B, with family-wise and FDR adjusted p-values."""
+    rows = []
+    for c, R in cells(suite):
+        P = c["policies"]
+        if not select(c) or A not in P or B not in P:
+            continue
+        S = R[..., 0].mean(-1)  # policy, budget, seed set
+        for j, b in enumerate(c["budgets"]):
+            rows.append(dict(network=c["network"], prob=c["prob"], r0=c["r0"], net_seed=c["net_seed"], theta=c["theta"], world=str(c["world"]),
+                             detect=c["detect"], delay=c["delay"], n_seeds=c["n_seeds"], seed_rule=c["seed_rule"], b=b, mean_p=c["mean_p"],
+                             none=S[P.index("none"), j].mean() if "none" in P else np.nan, **contrast(S[P.index(A), j], S[P.index(B), j])))
+    T = pd.DataFrame(rows)
+    if len(T):
+        T["holm"], T["bh"] = holm(T.p), bh(T.p)
+    return T
+
+
+def tally(T, alpha=0.05):
+    return dict(cells=len(T), better=int(((T.holm < alpha) & (T["diff"] > 0)).sum()), worse=int(((T.holm < alpha) & (T["diff"] < 0)).sum()),
+                bh_better=int(((T.bh < alpha) & (T["diff"] > 0)).sum()), bh_worse=int(((T.bh < alpha) & (T["diff"] < 0)).sum()),
+                median_rel=float(T.rel.median()), min_rel=float(T.rel.min()), max_rel=float(T.rel.max()),
+                pooled=float(1 - T.mean_a.sum() / T.mean_b.sum()))
