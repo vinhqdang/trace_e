@@ -160,6 +160,19 @@ def part_main():
     SPARSE = ("powergrid", "euroroad", "gnutella08")
     REP["main_by_group"] = {f"{m}{r}": {g: {x: pool(Q, "deferI", x) for x in PRIMARY} for g, Q in (("three", [d for d in D if is_model(d[0], m, r) and d[0]["network"] in SPARSE]),
                                                                                                     ("others", [d for d in D if is_model(d[0], m, r) and d[0]["network"] not in SPARSE])) if Q} for m, r in Z}
+    # sensitivity: without Internet-AS, whose cascades reach less than one vertex in most constant-probability cells
+    XS = {(m, r): [d for d in D if is_model(d[0], m, r) and d[0]["network"] != "internetas"] for m, r in Z}
+    XZ = {y: {x: pool(Q, "deferI", x) for x in PRIMARY} for y, Q in XS.items() if Q}
+    k = [(y, x) for y in XZ for x in PRIMARY]
+    for (y, x), h in zip(k, stats.holm([XZ[y][x]["p"] for y, x in k])):
+        XZ[y][x]["holm"] = float(h)
+        XZ[y][x]["rel"] = level(XS[y], "deferI") / level(XS[y], x) - 1
+    REP["main_noas"] = {f"{m}{r}": v for (m, r), v in XZ.items()}
+    sh = [y for y in MODELS if (y[0], y[1]) in XZ]
+    cl = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
+    tex("main_noas", tabular("l" + "r" * len(sh), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in sh),
+                             [f"{POL[x]} & " + " & ".join(cl(XZ[m, r][x]) for m, r, _ in sh) for x in PRIMARY] + ["\\hline"] +
+                             [f"{'\\up ' if x == 'sig' else ''}remaining spread, relative to {POL[x]} & " + " & ".join(f"${pct(XZ[m, r][x]['rel'], 0)}\\%$" for m, r, _ in sh) for x in PRIMARY]))
     REP["main_by_net"] = {f"{m}{r}": {d[0]["network"]: {x: float(100 * (level([d], x) - level([d], "deferI"))) for x in PRIMARY} for d in D if is_model(d[0], m, r)} for m, r in Z}
     REP["main_pooled"] = {f"{m}{r}": v for (m, r), v in Z.items()}
     show = [x for x in MODELS if (x[0], x[1]) in Z]
