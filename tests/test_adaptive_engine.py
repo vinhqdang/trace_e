@@ -96,3 +96,22 @@ def test_benders_matches_enumeration():
         best = min(E.evaluate(g.indptr, g.indices, g.weights, F, forb, np.uint64(11), 15, 0, np.array(c), w, 0.0, b).mean()
                    for c in combinations([v for v in range(g.n) if v not in F], b))
         assert ok and abs(val - best) < 1e-9 and abs(lb - best) < 1e-6
+
+
+@pytest.mark.parametrize("d", [1, 2, 3])
+def test_lookahead_compensates_delay(d):
+    """With delay d, ordering a planned vertex once it is within d+1 hops equals ordering the whole plan at time 0."""
+    g = to_csr(load_network("ws:200:k=4:p=0.1", seed=1))
+    g.weights[:] = 0.6
+    rng = np.random.default_rng(3)
+    differs = 0
+    for r in range(40):
+        F = np.sort(rng.choice(g.n, 5, replace=False))
+        P = rng.choice(np.setdiff1d(np.arange(g.n), F), 25, replace=False)
+        live = rng.random(len(g.indices)) < g.weights
+        a = E.episode(g.indptr, g.indices, g.weights, live, F, 25, 0, P, 10, np.uint64(r), delay=d)
+        b = E.episode(g.indptr, g.indices, g.weights, live, F, 25, 1, P, 10, np.uint64(r), margin=1e18, delay=d, horizon=d)
+        c = E.episode(g.indptr, g.indices, g.weights, live, F, 25, 1, P, 10, np.uint64(r), margin=1e18, delay=d)
+        assert a[0] == b[0] and b[1] <= a[1]
+        differs += c[0] != a[0]
+    assert differs > 0  # without look-ahead the equality fails

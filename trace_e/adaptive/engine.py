@@ -518,7 +518,8 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
     margin       a replacement must improve the held-out mean by more than margin * SE
     lam_rule     shadow price for the push-down rule: 0 smallest marginal saving, 1 mean, 2 median, 3 value of the (b+1)-th unit
     delay        blocks take effect after this many rounds
-    horizon      lazily commit planned vertices up to horizon extra hops ahead of the frontier
+    horizon      lazily commit planned vertices up to horizon extra hops ahead of the frontier (horizon >= delay keeps
+                 lazy commitment equivalent to ordering the plan at time 0)
     detect       probability per round that an active, still undetected vertex is detected
     theta_check  > 0: re-estimate every accepted replacement on this many independent samples (diagnostic only)
 
@@ -554,6 +555,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
     noplan = np.empty(0, np.int64)
     t = 0
     qv = np.ones(n)
+    qmark = np.zeros(n, np.int64)
     while len(front) > 0 and t < max_rounds:
         act = noplan
         if left > 0 and len(F) > 0:
@@ -644,14 +646,25 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                     near = np.zeros(n, np.bool_)
                     near[X[:nx]] = True
                     if horizon > 0:
-                        layer = X[:nx].copy()
+                        # hops may pass through ordered vertices whose block is not yet effective (they can still activate)
+                        lay0 = np.empty(n, np.int64)
+                        n0 = 0
+                        for u in F:
+                            for e in range(indptr[u], indptr[u + 1]):
+                                v = indices[e]
+                                if not known[v] and not blocked[v] and qmark[v] != t + 1:
+                                    qmark[v] = t + 1
+                                    near[v] = True
+                                    lay0[n0] = v
+                                    n0 += 1
+                        layer = lay0[:n0].copy()
                         for _h in range(horizon):
                             nxt = np.empty(n, np.int64)
                             nn = 0
                             for u in layer:
                                 for e in range(indptr[u], indptr[u + 1]):
                                     v = indices[e]
-                                    if not forb[v] and not near[v]:
+                                    if not known[v] and not blocked[v] and not near[v]:
                                         near[v] = True
                                         nxt[nn] = v
                                         nn += 1
