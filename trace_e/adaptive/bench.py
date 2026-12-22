@@ -145,6 +145,7 @@ def _instance(job):
         ag_small = E.greedy(g.n, seeds, E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64(int(key0) + 5), th), max(bud), -1.0)[0]
     none = np.empty(0, np.int64)
     n_reach = reachable(g, seeds)
+    first, most = {}, {}
     epkey = lambda d: np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62)
     path = [E.tolerance_path(g.indptr, g.indices, p_plan, l, seeds, th, th0, epkey(d)) for d, l in enumerate(lives)] if any(q.startswith("aTo") for q in pol) else None
 
@@ -202,8 +203,24 @@ def _instance(job):
                 elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
                     r = run(6, none, b, d, alpha=float(arg or 0.1) * reach0)
                 elif base == "aTo":  # tolerance of Shi et al.: expected final infections <= arg * number of vertices the seeds can reach
-                    over = np.flatnonzero(path[d] > float(arg) * n_reach)
-                    r = run(8, none, b, d, alpha=float(arg) * n_reach, k_per_round=int(over[0])) if len(over) else run(0, none, 0, d)
+                    tol = float(arg) * n_reach
+                    over = np.flatnonzero(path[d] > tol)
+                    if not len(over):
+                        r = run(0, none, 0, d)
+                    else:
+                        t1 = int(over[0])
+                        if (d, t1) not in first:  # greedy picks of the first active round, shared by all budgets and tolerances
+                            known, F1, tot = E.state_at(g.indptr, g.indices, lives[d], seeds, t1)
+                            S1 = E.build_samples(g.indptr, g.indices, p_plan, F1, known, np.uint64(E.subkey(np.uint64(E.subkey(epkey(d), 1000 + t1)), 1)), th0 if t1 == 0 else 4 * th)
+                            pk, mg, _, rs = E.greedy(g.n, F1, S1, max(bud), -1.0)
+                            first[d, t1] = pk, tot + rs - np.concatenate(([0.0], np.cumsum(mg)))
+                        pk, res = first[d, t1]
+                        if len(pk) >= b and (res[:b] > tol + 1e-6).all():  # the whole budget is spent in this round
+                            r = run(0, pk[:b], b, d, k_per_round=t1 + 1)
+                        else:  # a run that needs at most b units is the same for every budget of at least b
+                            if (d, arg) not in most:
+                                most[d, arg] = run(8, none, max(bud), d, alpha=tol, k_per_round=t1)
+                            r = most[d, arg].copy() if most[d, arg][1] <= b else run(8, none, b, d, alpha=tol, k_per_round=t1)
                 else:
                     pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4, "deferI": 7}[base]
                     if arg.startswith("lam"):

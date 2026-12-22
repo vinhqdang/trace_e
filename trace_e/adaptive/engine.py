@@ -786,6 +786,28 @@ def tolerance_path(indptr, indices, p, live, seeds, theta, theta0, key):
     return out[:t]
 
 
+@njit(cache=True)
+def state_at(indptr, indices, live, seeds, t):
+    """Active set, frontier and number of active vertices of the unblocked cascade at the start of round t."""
+    known = np.zeros(len(indptr) - 1, np.bool_)
+    known[seeds] = True
+    F = seeds.copy()
+    total = len(seeds)
+    for _ in range(t):
+        new = np.empty(len(known), np.int64)
+        k = 0
+        for u in F:
+            for e in range(indptr[u], indptr[u + 1]):
+                v = indices[e]
+                if live[e] and not known[v]:
+                    known[v] = True
+                    new[k] = v
+                    k += 1
+        F = new[:k].copy()
+        total += k
+    return known, F, total
+
+
 # ---------------------------------------------------------------- episodes ---
 @njit(cache=True)
 def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, margin=1.0, k_per_round=1, alpha=0.0,
@@ -850,7 +872,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                 forb[v] = known[v] or ordered[v]
             rk = subkey(key, 1000 + t)
             if policy == 0:
-                if t == 0:
+                if t == k_per_round - 1:  # one-shot plan, by default in round 0
                     act = P
             elif policy == 8 and t < k_per_round:
                 pass  # known to be within tolerance (see tolerance_path)
