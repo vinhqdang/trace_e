@@ -112,18 +112,21 @@ def _dominator_sizes(base, m, nF, nodes, eptr, tgt, blk, size, W, par):
     """Dominator-subtree sizes (rooted at a super-source) of one sample, vertices with blk removed.
 
     W: workspace arrays. Writes size[base:base+m] (0 = unreached) and, if ``par`` is non-empty, the local id of
-    the immediate dominator (-1 = super-source).
+    the immediate dominator (-1 = super-source). Semi-NCA algorithm (Georgiadis): semidominators by path compression,
+    then nearest common ancestors; vertices are numbered 1..k in DFS preorder and 0 is the super-source.
     """
-    pos, post, stack, itp, idom, pcnt, pptr, plist = W
+    pos, vert, stack, itp, idom, anc, pptr, plist = W
     for i in range(m):
         size[base + i] = 0
         pos[i] = -1
-    # DFS for a reverse postorder
     k = 0
     for r in range(nF):
         if pos[r] != -1:
             continue
-        pos[r] = -2
+        k += 1
+        pos[r] = k
+        vert[k] = r
+        idom[k] = 0
         top = 0
         stack[0] = r
         itp[r] = 0
@@ -134,75 +137,81 @@ def _dominator_sizes(base, m, nF, nodes, eptr, tgt, blk, size, W, par):
                 itp[u] += 1
                 v = tgt[a]
                 if pos[v] == -1 and not blk[nodes[base + v]]:
-                    pos[v] = -2
+                    k += 1
+                    pos[v] = k
+                    vert[k] = v
+                    idom[k] = pos[u]
                     itp[v] = 0
                     top += 1
                     stack[top] = v
             else:
-                post[k] = u
-                k += 1
                 top -= 1
     if k == 0:
         return
-    for i in range(k):
-        pos[post[i]] = k - 1 - i  # position in reverse postorder
-    # predecessor lists in RPO positions
+    # predecessor lists in preorder numbers
+    for i in range(k + 2):
+        pptr[i] = 0
+    for i in range(1, k + 1):
+        u = vert[i]
+        for a in range(eptr[base + u], eptr[base + u + 1]):
+            j = pos[tgt[a]]
+            if j > 0:
+                pptr[j] += 1
+    for i in range(1, k + 2):
+        pptr[i] += pptr[i - 1]
+    for i in range(1, k + 1):  # after filling, the predecessors of j are plist[pptr[j]:pptr[j + 1]]
+        u = vert[i]
+        for a in range(eptr[base + u], eptr[base + u + 1]):
+            j = pos[tgt[a]]
+            if j > 0:
+                pptr[j] -= 1
+                plist[pptr[j]] = i
+    semi, label, todo = stack, itp, pos  # workspace no longer needed for the search
     for i in range(k + 1):
-        pcnt[i] = 0
-    for i in range(k):
-        u = post[i]
-        for a in range(eptr[base + u], eptr[base + u + 1]):
-            v = tgt[a]
-            if pos[v] >= 0:
-                pcnt[pos[v]] += 1
-    pptr[0] = 0
-    for i in range(k):
-        pptr[i + 1] = pptr[i] + pcnt[i]
-        pcnt[i] = pptr[i]
-    for i in range(k):
-        u = post[i]
-        for a in range(eptr[base + u], eptr[base + u + 1]):
-            v = tgt[a]
-            if pos[v] >= 0:
-                plist[pcnt[pos[v]]] = pos[u]
-                pcnt[pos[v]] += 1
-    # Cooper-Harvey-Kennedy; -1 = super-source, -2 = undefined
-    for i in range(k):
-        idom[i] = -1 if post[k - 1 - i] < nF else -2
-    changed = True
-    while changed:
-        changed = False
-        for i in range(k):
-            if post[k - 1 - i] < nF:
-                continue
-            new = -2
-            for a in range(pptr[i], pptr[i + 1]):
-                q = plist[a]
-                if idom[q] == -2:
-                    continue
-                if new == -2:
-                    new = q
-                else:
-                    x, y = new, q
-                    while x != y:
-                        if x > y:
-                            x = idom[x]
-                        else:
-                            y = idom[y]
-                    new = x
-                if new == -1:
-                    break
-            if new != idom[i]:
-                idom[i] = new
-                changed = True
-    for i in range(k):
-        itp[i] = 1
-    for i in range(k - 1, -1, -1):
-        if idom[i] >= 0:
-            itp[idom[i]] += itp[i]
-        size[base + post[k - 1 - i]] = itp[i]
+        anc[i] = idom[i] if i > 0 else -1
+        semi[i] = i
+        label[i] = i
+    for w in range(k, 0, -1):
+        if vert[w] < nF:
+            semi[w] = 0
+            continue
+        sw = idom[w]
+        for a in range(pptr[w], pptr[w + 1]):
+            v = plist[a]
+            if anc[v] > w:  # compress the path to the root of the linked forest
+                top = 0
+                x = v
+                while anc[x] > w:
+                    todo[top] = x
+                    top += 1
+                    x = anc[x]
+                lab = label[x]
+                while top > 0:
+                    top -= 1
+                    y = todo[top]
+                    anc[y] = anc[x]
+                    if semi[lab] < semi[label[y]]:
+                        label[y] = lab
+                    else:
+                        lab = label[y]
+                    x = y
+            s = semi[label[v]]
+            if s < sw:
+                sw = s
+        semi[w] = sw
+    for i in range(1, k + 1):
+        s, x = semi[i], idom[i]
+        while x > s:
+            x = idom[x]
+        idom[i] = x
+    cnt = label
+    for i in range(k + 1):
+        cnt[i] = 1
+    for i in range(k, 0, -1):
+        cnt[idom[i]] += cnt[i]
+        size[base + vert[i]] = cnt[i]
         if len(par) > 0:
-            par[base + post[k - 1 - i]] = post[k - 1 - idom[i]] if idom[i] >= 0 else -1
+            par[base + vert[i]] = vert[idom[i]] if idom[i] > 0 else -1
 
 
 @njit(cache=True)
