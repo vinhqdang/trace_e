@@ -21,7 +21,8 @@ python -m pytest -q tests/test_adaptive_engine.py tests/test_adaptive_stats.py
 
 The tests compare the compiled engine with independent reference implementations (AdvancedGreedy, GreedyReplace,
 Sandwich lower bound), with exhaustive enumeration (decomposition method), with the closed forms of the star-of-paths
-family, and with Lemma 1 on random instances, including delayed interventions.
+family, with the theorem on price policies (bound on every graph, optimality on trees), and with the lemma on deferral on
+random instances, including delayed interventions.
 
 ## 2. Networks
 
@@ -41,36 +42,53 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 
 * All configurations are listed in one file, `trace_e/adaptive/suites.py`; defaults are in `DEFAULTS` of
   `trace_e/adaptive/bench.py`. Every result file stores its complete configuration as JSON.
-* Master seed: 20270122. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
+* Master seed: 20270215. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
   from `SeedSequence([master seed, cell hash, i])`. Policies of a cell share seed sets and realizations.
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
-* Star-of-paths and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270112 for the latter).
+* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270216 for the latter two).
 * Solver (decomposition study): HiGHS through `scipy.optimize.milp`, 60 s limit per instance, relative gap 0.
-* The suite definitions were committed before the confirmatory runs. `results/adaptive2/pilot/` holds the pilot cells
-  (master seed 20270111) that preceded them; they are not used in the paper.
+* The suite definitions, including the primary analysis, were committed before the reported runs. Pilot runs used master
+  seeds 7 and 20270111 and are not used in the paper.
+
+### Names of the policies in the result files
+
+| Paper | Code | Paper | Code |
+|---|---|---|---|
+| DEFER | `deferI` | BEST-1 | `best1` |
+| DEFER-P | `nopush` | AG, GR, SIG | `ag`, `gr`, `sig` |
+| DEFER-S | `deferI@c4` | AG-E, GR-E | `ag_eq`, `gr_eq` |
+| DEFER, all challenger classes | `deferI@c15` | k-R (b/k per round) | `kR@k` |
+| DEFER-L | `defer` | alpha-T | `aT@alpha` |
+| DEFER, no start plan | `deferI@cold` | COMMIT, Proximity | `commit`, `proximity` |
+| DEFER, kappa = 0, 2 | `deferI@m0`, `deferI@m2` | look-ahead of h rounds | `nopush@h1`, `nopush@h2` |
+
+The sample size `theta` in the configurations is half of the paper's (`theta = 200` means 400 + 400 samples per round).
 
 ## 4. Experiments
 
 ```bash
 python scripts/run_revision_suite.py main          # Section 5.3
+python scripts/run_revision_suite.py equal         # Section 5.3
+python scripts/run_revision_suite.py rivals        # Section 5.3
 python scripts/run_revision_suite.py synthetic     # Section 5.4
 python scripts/run_revision_suite.py robustness    # Section 5.5
 python scripts/run_revision_suite.py sensitivity   # Section 5.6
 python scripts/revision_extra.py star              # Section 5.2
+python scripts/revision_extra.py trees             # Section 5.2
 python scripts/revision_extra.py benders           # Section 5.7
 python scripts/revision_extra.py scaling           # Section 5.8 (idle machine)
 ```
 
 Each suite skips finished cells and can be interrupted. The raw results of the reported runs are included in
-`results/adaptive2/`, so the tables and figures can be rebuilt without repeating the runs. Policies, budgets, seed sets
+`results/adaptive3/`, so the tables and figures can be rebuilt without repeating the runs. Policies, budgets, seed sets
 and realizations index the array `R` in every `.npz` file. Wall-clock times depend on the machine; all other numbers are
 deterministic, except decomposition runs that stop at the time limit.
 
 ## 5. Tables and figures
 
 ```bash
-python scripts/revision_report.py      # writes paper/dajour-defer/tables/*.tex, figures/*.pdf and results/adaptive2/report.json
+python scripts/revision_report.py      # writes paper/dajour-defer/tables/*.tex, figures/*.pdf and results/adaptive3/report.json
 ```
 
-The script rebuilds the parts whose raw results are present; name parts (`main`, `star`, `synthetic`, `robustness`,
+The script rebuilds the parts whose raw results are present; name parts (`main`, `equal`, `rivals`, `star`, `trees`, `synthetic`, `robustness`,
 `sensitivity`, `benders`, `scaling`) to rebuild only those.
