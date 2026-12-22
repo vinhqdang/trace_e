@@ -5,17 +5,22 @@ seeds 7 and 20270111. The suites below use a new master seed (bench.DEFAULTS["se
 Every one-shot method plans with theta0 = 1000 forward samples (SIG: 16384 targets); DEFER variants start from best1, the
 best of the AG, GR and SIG plans on common fresh samples; per round DEFER uses 400 + 400 samples (selection + held-out)
 and the re-planning competitors 800.
+
+Primary analysis (fixed before the runs): suite ``main``, DEFER against sig, best1 and the better of kR@3 and aT@0.1, mean
+difference in saved spread pooled over networks and budgets within each probability model, seed set as the unit,
+studentized sign-flip test, Holm over models. Cell-level comparisons are secondary (Holm over cells and budgets).
 """
 ONE = ["none", "proximity", "ag", "gr", "sig", "best1"]
 MAIN_POL = ONE + ["commit", "kR@3", "aT@0.1", "nopush", "deferI"]
 REAL = ["powergrid", "euroroad", "cagrqc", "cahepth", "lastfmasia", "gnutella08", "emaileucore", "wikivote", "facebook", "internetas"]
 MODELS = [dict(prob="const", r0=1.5), dict(prob="const", r0=1.2), dict(prob="het", r0=1.5), dict(prob="const", r0=0.8), dict(prob="wc")]
+THREE = ["powergrid", "lastfmasia", "gnutella08"]
 FIVE = ["powergrid", "euroroad", "cagrqc", "lastfmasia", "gnutella08"]
 B = dict(prob="const", n_seeds=10, theta=200, theta0=1000)
 
 
 def main():
-    return [{**B, "network": n, "budgets": [10, 20, 50], "instances": 100, "draws": 2, "policies": MAIN_POL, **m}
+    return [{**B, "network": n, "budgets": [10, 20, 50], "instances": 60, "draws": 2, "policies": MAIN_POL, **m}
             for m in MODELS for n in REAL]
 
 
@@ -44,13 +49,13 @@ def robustness():
          dict(detect=0.8), dict(detect=0.5), dict(delay=1), dict(delay=2),
          dict(world=dict(fail=0.05)), dict(world=dict(fail=0.2)), dict(world=dict(fail=0.05, target=1)), dict(world=dict(fail=0.2, fail_kind="edge"))]
     pol = ["none", "ag", "gr", "sig", "best1", "kR@3", "nopush", "deferI", "nopush@h1", "nopush@h2"]
-    return [{**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2, "policies": pol, **w} for w in W for n in FIVE]
+    return [{**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2, "policies": pol, **w} for w in W for n in THREE]
 
 
 def sensitivity():
     out = []
     pol = ["none", "best1", "nopush", "defer", "deferI", "deferI@c4", "deferI@c15", "deferI@m0", "deferI@m2", "deferI@cold"]
-    for n in FIVE:
+    for n in THREE:
         for th in (50, 100, 200, 400, 800):
             out.append({**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2, "theta": th, "theta_check": 4000,
                         "policies": pol if th == 200 else ["none", "best1", "deferI"]})

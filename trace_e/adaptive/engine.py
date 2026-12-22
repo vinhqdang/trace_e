@@ -553,49 +553,89 @@ def price_index(indptr, indices, p, rev, forb, lam, iters, H):
     return C
 
 @njit(cache=True)
+def _index_choice(indptr, indices, p, rev, F, head, end, forb, mark, stamp, C, H, tau, left, lq, sub, cl, X):
+    """Vertices blocked in one round by the priced index rule; F[head:end] is the frontier. The same function serves
+    simulation and execution, so that ties at the threshold are resolved identically. Chosen vertices are written to
+    the end of X and their number is returned; cl must be 0 on entry and is 0 on return."""
+    nx = 0
+    for i in range(head, end):
+        u = F[i]
+        for e in range(indptr[u], indptr[u + 1]):
+            v = indices[e]
+            if forb[v] or mark[v] == stamp:
+                continue
+            if cl[v] == 0:
+                cl[v] = 1
+                lq[v] = 1.0
+                sub[v] = 0.0
+                X[nx] = v
+                nx += 1
+            lq[v] *= 1 - p[e]
+            if rev[e] >= 0:
+                sub[v] += C[rev[e]]
+    nc = 0
+    for i in range(nx):
+        v = X[i]
+        cl[v] = 0
+        val = (1 - lq[v]) * (1 + max(0.0, H[v] - sub[v]))
+        if val >= tau:
+            lq[v] = val
+            X[nc] = v
+            nc += 1
+    k = 0
+    while left > 0 and nc > 0:
+        bi = 0
+        for i in range(1, nc):
+            if lq[X[i]] > lq[X[bi]]:
+                bi = i
+        v = X[bi]
+        nc -= 1
+        X[bi] = X[nc]
+        k += 1
+        left -= 1
+        X[len(X) - k] = v
+    return k
+
+
+@njit(cache=True)
 def _sim_index(indptr, indices, p, rev, F, forb, mark, stamp, queue, sk, C, H, tau, b, lq, sub, cl, X):
-    head=0; tail=0
+    head = 0
+    tail = 0
     for u in F:
-        queue[tail]=u; tail+=1
-    nF=tail; left=b
-    while head<tail:
-        end=tail
-        if left>0:
-            nx=0
-            for i in range(head,end):
-                u=queue[i]
-                for e in range(indptr[u],indptr[u+1]):
-                    v=indices[e]
-                    if forb[v] or mark[v]==stamp: continue
-                    if cl[v]!=stamp:
-                        cl[v]=stamp; lq[v]=1.0; sub[v]=0.0; X[nx]=v; nx+=1
-                    lq[v]*=1-p[e]
-                    if rev[e]>=0: sub[v]+=C[rev[e]]
-            nc=0
-            for i in range(nx):
-                v=X[i]; cl[v]=0
-                val=(1-lq[v])*(1+max(0.0,H[v]-sub[v]))
-                if val>=tau:
-                    lq[v]=val; X[nc]=v; nc+=1
-            while left>0 and nc>0:
-                bi=0
-                for i in range(1,nc):
-                    if lq[X[i]]>lq[X[bi]]: bi=i
-                mark[X[bi]]=stamp; left-=1; nc-=1; X[bi]=X[nc]
-        for i in range(head,end):
-            u=queue[i]
-            for e in range(indptr[u],indptr[u+1]):
-                v=indices[e]
-                if forb[v] or mark[v]==stamp: continue
-                if coin(sk,e,p[e]):
-                    mark[v]=stamp; queue[tail]=v; tail+=1
-        head=end
-    return tail-nF
+        queue[tail] = u
+        tail += 1
+    nF = tail
+    left = b
+    while head < tail:
+        end = tail
+        if left > 0:
+            k = _index_choice(indptr, indices, p, rev, queue, head, end, forb, mark, stamp, C, H, tau, left, lq, sub, cl, X)
+            left -= k
+            for i in range(1, k + 1):
+                mark[X[len(X) - i]] = stamp
+        for i in range(head, end):
+            u = queue[i]
+            for e in range(indptr[u], indptr[u + 1]):
+                v = indices[e]
+                if forb[v] or mark[v] == stamp:
+                    continue
+                if coin(sk, e, p[e]):
+                    mark[v] = stamp
+                    queue[tail] = v
+                    tail += 1
+        head = end
+    return tail - nF
+
 
 @njit(cache=True)
 def evaluate_index(indptr, indices, p, rev, F, forb, key, theta, C, H, tau, b):
     n=len(indptr)-1
-    mark=np.zeros(n,np.int64); cl=np.zeros(n,np.int64); q=np.empty(n+1,np.int64); X=np.empty(n+1,np.int64); lq=np.empty(n); sub=np.empty(n)
+    mark = np.zeros(n, np.int64)
+    cl = np.zeros(n, np.int64)
+    q = np.empty(n + 1, np.int64)
+    X = np.empty(2 * n + 2, np.int64)
+    lq = np.empty(n)
+    sub = np.empty(n)
     out=np.empty(theta)
     for s in range(theta):
         out[s]=_sim_index(indptr,indices,p,rev,F,forb,mark,s+1,q,subkey(key,s),C,H,tau,b,lq,sub,cl,X)
@@ -750,7 +790,8 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
     rev = revmap(indptr, indices) if policy == 7 else noplan
     noarr = np.zeros(0)
     C, H = noarr, noarr
-    sub = np.zeros(n)
+    nomark = np.zeros(n, np.int64)
+    expo = np.zeros(n, np.bool_)
     while len(front) > 0 and t < max_rounds:
         act = noplan
         if left > 0 and len(F) > 0:
@@ -883,13 +924,11 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                         v = indices[e]
                         if forb[v]:
                             continue
-                        if qv[v] == 1.0:
+                        if not expo[v]:
+                            expo[v] = True
                             X[nx] = v
                             nx += 1
-                            qv[v] = 0.9999999999999999
                         qv[v] *= 1.0 - p[e]
-                        if kind == 2 and rev[e] >= 0:
-                            sub[v] += C[rev[e]]
                 chosen = np.empty(left, np.int64)
                 nc = 0
                 if kind == 0:
@@ -930,11 +969,17 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                                 continue
                         chosen[nc] = v
                         nc += 1
+                elif kind == 2:
+                    X2 = np.empty(2 * n + 2, np.int64)
+                    nc = _index_choice(indptr, indices, p, rev, F, 0, len(F), forb, nomark, 1, C, H, tau, left, np.empty(n), np.empty(n),
+                                       np.zeros(n, np.int64), X2)
+                    for i in range(nc):
+                        chosen[i] = X2[len(X2) - 1 - i]
                 else:
                     val = np.empty(nx)
                     for i in range(nx):
                         v = X[i]
-                        val[i] = (1.0 - qv[v]) * (w[v] if kind == 1 else 1.0 + max(0.0, H[v] - sub[v]))
+                        val[i] = (1.0 - qv[v]) * w[v]
                     for i in np.argsort(-val, kind="mergesort"):
                         if val[i] < tau or nc >= left:
                             break
@@ -942,7 +987,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                         nc += 1
                 for i in range(nx):
                     qv[X[i]] = 1.0
-                    sub[X[i]] = 0.0
+                    expo[X[i]] = False
                 act = chosen[:nc].copy()
         for v in act:
             if not ordered[v] and left > 0:

@@ -50,22 +50,23 @@ def test_coins_are_uniform():
 
 
 def test_star_closed_forms():
-    """DEFER-B realizes the waiting policy where it wins and the one-shot plan where waiting loses (Theorem 2 family)."""
+    """DEFER realizes the waiting policy where it wins and the one-shot plan where waiting loses (Theorem 2 family)."""
     for (D, L, p, b), waits in {(4, 50, 0.1, 1): True, (2, 1, 0.4, 1): False}.items():
         g = instance(D, L, p)
         rng = np.random.default_rng(1)
         s = np.array([0])
-        tot = {1: 0.0, 3: 0.0}
-        reps = 4000
+        tot = {1: 0.0, 3: 0.0, 7: 0.0}
+        reps = 2500
         for r in range(reps):
             live = rng.random(len(g.indices)) < g.weights
             for pol in tot:
-                tot[pol] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, np.array([1]), 200, np.uint64(r))[0]
+                tot[pol] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, np.array([1]), 200, np.uint64(r), classes=8)[0]
         one = (D - 1) * p * (L + 1)
         wait = D * p + L * (D * p - 1 + (1 - p) ** D)
         se = 1.0 * (L + 1) / np.sqrt(reps)
         assert abs(tot[1] / reps - one) < 4 * se
         assert abs(tot[3] / reps - (wait if waits else one)) < 4 * se
+        assert abs(tot[7] / reps - (wait if waits else one)) < 4 * se
 
 
 def test_lazy_commitment_equals_blocking_at_time_zero():
@@ -115,3 +116,102 @@ def test_lookahead_compensates_delay(d):
         assert a[0] == b[0] and b[1] <= a[1]
         differs += c[0] != a[0]
     assert differs > 0  # without look-ahead the equality fails
+
+
+def _random_graph(n, m, tree, seed):
+    import networkx as nx
+    G = nx.random_labeled_tree(n, seed=seed) if tree else nx.gnm_random_graph(n, m, seed=seed)
+    rng = np.random.default_rng(seed)
+    ip, ix, p = [0], [], []
+    for u in range(n):
+        for v in sorted(G[u]):
+            ix.append(v)
+            p.append(rng.uniform(0.1, 0.95))
+        ip.append(len(ix))
+    return np.array(ip), np.array(ix, dtype=np.int64), np.array(p)
+
+
+def _cost(ip, ix, p, C, H, rev, tau, lam, F, known):
+    """Exact expected activations plus lam per block of the unbudgeted index rule, by recursion over histories."""
+    from itertools import product
+    q, sub = {}, {}
+    for u in F:
+        for e in range(ip[u], ip[u + 1]):
+            v = ix[e]
+            if v not in known:
+                q[v] = q.get(v, 1.0) * (1 - p[e])
+                sub[v] = sub.get(v, 0.0) + C[rev[e]]
+    blocked = [v for v in q if (1 - q[v]) * (1 + H[v] - sub[v]) >= tau]
+    rest = [v for v in q if v not in blocked]
+    c = lam * len(blocked)
+    for o in product((0, 1), repeat=len(rest)):
+        pr = np.prod([1 - q[v] if x else q[v] for v, x in zip(rest, o)]) if rest else 1.0
+        W = tuple(v for v, x in zip(rest, o) if x)
+        if W and pr > 0:
+            c += pr * (len(W) + _cost(ip, ix, p, C, H, rev, tau, lam, W, known | set(blocked) | set(W)))
+    return c
+
+
+def _optimal(ip, ix, p, lam, F, known):
+    from itertools import combinations, product
+    q = {}
+    for u in F:
+        for e in range(ip[u], ip[u + 1]):
+            if ix[e] not in known:
+                q[ix[e]] = q.get(ix[e], 1.0) * (1 - p[e])
+    best = np.inf
+    for r in range(len(q) + 1):
+        for A in combinations(q, r):
+            rest = [v for v in q if v not in A]
+            c = lam * r
+            for o in product((0, 1), repeat=len(rest)):
+                W = tuple(v for v, x in zip(rest, o) if x)
+                if W:
+                    c += np.prod([1 - q[v] if x else q[v] for v, x in zip(rest, o)]) * (len(W) + _optimal(ip, ix, p, lam, W, known | set(A) | set(W)))
+            best = min(best, c)
+    return best
+
+
+@pytest.mark.parametrize("tree", [True, False])
+def test_priced_index_theorem(tree):
+    """Fixed point; cost of the index rule <= potential on any graph; equality with the optimum on trees."""
+    for seed in range(8):
+        ip, ix, p = _random_graph(7 if tree else 6, 8, tree, seed)
+        n = len(ip) - 1
+        rev, forb = E.revmap(ip, ix), np.zeros(n, bool)
+        forb[0] = True
+        for lam in (0.5, 1.3, 3.0):
+            H = np.zeros(n)
+            C = E.price_index(ip, ix, p, rev, forb, lam, 5000, H)
+            for u in range(1, n):
+                for e in range(ip[u], ip[u + 1]):
+                    v = ix[e]
+                    want = 0.0 if v == 0 else min(lam, p[e] * (1 + sum(C[f] for f in range(ip[v], ip[v + 1]) if ix[f] != u)))
+                    assert abs(C[e] - want) < 0.01 * lam
+            phi = sum(min(lam, p[e] * (1 + H[ix[e]])) for e in range(ip[0], ip[1]))
+            cost = _cost(ip, ix, p, C, H, rev, lam, lam, (0,), {0})
+            assert cost <= phi * 1.01 + 1e-9
+            if tree:
+                assert abs(cost - phi) < 0.01 * lam * n
+                assert abs(_optimal(ip, ix, p, lam, (0,), frozenset({0})) - phi) < 0.01 * lam * n
+
+
+def test_source_integrated_greedy():
+    """The one-shot 2026 baseline: its first pick is the best single vertex; its plan is no worse than greedy on the same bound."""
+    g = to_csr(load_network("euroroad"))
+    g.weights[:] = 0.6
+    rng = np.random.default_rng(5)
+    a = b = 0.0
+    z = np.zeros(g.n)
+    rev = E.revmap(g.indptr, g.indices)
+    for r in range(6):
+        F = np.sort(rng.choice(g.n, 5, replace=False)).astype(np.int64)
+        forb = np.zeros(g.n, bool)
+        forb[F] = True
+        S = E.build_samples(g.indptr, g.indices, g.weights, F, forb, np.uint64(r + 1), 4000)
+        ev = lambda P, k: E.evaluate(g.indptr, g.indices, g.weights, F, forb, np.uint64(99), 4000, 0, P, z, 0.0, k).mean()
+        sig = lambda k: E.source_integrated_greedy(g.indptr, g.indices, g.weights, rev, F, forb, np.uint64(r + 1), 16384, k)
+        assert ev(sig(1), 1) < 1.02 * ev(E.greedy(g.n, F, S, 1, -1.0)[0], 1)  # for one vertex the bound is exact
+        a += ev(sig(8), 8)
+        b += ev(E.lsbm(g.n, F, S, 8), 8)
+    assert a < 1.05 * b

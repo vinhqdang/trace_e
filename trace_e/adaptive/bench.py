@@ -2,7 +2,7 @@
 
 One run = one (network, probability model, world, sample size) cell. The independent unit is the *seed set*
 (instance); each instance has its own one-shot plans and ``draws`` realized cascades shared by all policies
-(common random numbers). Output: results/adaptive2/<suite>/<cell>.npz with arrays indexed
+(common random numbers). Output: results/adaptive3/<suite>/<cell>.npz with arrays indexed
 [policy, budget, instance, draw] plus the full configuration as JSON.
 """
 from __future__ import annotations
