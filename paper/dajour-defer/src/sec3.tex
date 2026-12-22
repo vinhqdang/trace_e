@@ -36,7 +36,7 @@ A one-shot solution is the special case in which all blocks are made at $h_0$, s
 \centering
 \caption{Notation.}\label{tab:notation}
 \small
-\begin{tabular}{@{}ll@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
 \hline
 \up Symbol & Meaning \\
 \hline
@@ -45,12 +45,12 @@ $S$, $b$, $b_t$ & seed set, budget, budget remaining in round $t$ \\
 $\FF(B)$, $\sigma(\pi)$ & expected spread with blocked set $B$; random spread under policy $\pi$ \\
 $N_t$, $A_t$, $F_t$, $X_t$ & newly active, all active, frontier and exposed vertices in round $t$ \\
 $q_v$ & probability that exposed vertex $v$ is activated in the coming round \\
-$w(v)$ & mean number of vertices cut off by removing $v$, given that $v$ is reached \\
-$\Pi(P)$, $W(w,\tau)$ & plan policy (lazy commitment of $P$) and threshold policy \\
+$\lambda$, $C^\lambda_{uv}$, $H^\lambda_v$ & price of one block; capped cost of arc $(u,v)$ at price $\lambda$; $H^\lambda_v=\sum_wC^\lambda_{vw}$ \\
+$I^\lambda_v$, $\Phi(\lambda)$ & price index of exposed vertex $v$ (Eq.~\ref{eq:index}); potential of the frontier (Eq.~\ref{eq:potential}) \\
+$\Pi(P)$, $\Gamma(\lambda,\tau)$ & plan policy (lazy commitment of $P$) and price policy \\
 $P_0$ & round-$0$ plan of the wrapped one-shot planner $\mathcal P$ \\
-$\theta_0$, $\theta$, $\kappa$, $J$ & samples in round $0$, samples per later step, test margin, number of thresholds \\
+$\theta_0$, $\theta$, $\kappa$, $\Lambda$ & samples of a one-shot planner, samples per later step, test margin, price grid \\
 $d_i$, $\sigma_t$, $\delta_t$ & held-out difference on sample $i$, its standard deviation, true disadvantage of the challenger \\
-$\lambda_t$, $c_v$ & local shadow price and number of inactive out-neighbors (DEFER-L only) \\
 \down $\Delta$, $L$, $c$, $r$ & gateways, path length, fan-out per gateway and region size in Section~\ref{sec:pushdown} \\
 \hline
 \end{tabular}

@@ -1,9 +1,9 @@
-"""Rebuild every table, figure and quoted number of the DEFER paper from results/adaptive2/.
+"""Rebuild every table, figure and quoted number of the DEFER paper from results/adaptive3/.
 
     python scripts/revision_report.py            # all parts whose raw results exist
     python scripts/revision_report.py main star  # selected parts
 
-Writes paper/dajour-defer/tables/*.tex, paper/dajour-defer/figures/*.pdf and results/adaptive2/report.json.
+Writes paper/dajour-defer/tables/*.tex, paper/dajour-defer/figures/*.pdf and results/adaptive3/report.json.
 """
 import json
 import os
@@ -35,9 +35,9 @@ NET = dict(powergrid="power-grid", euroroad="euroroad", cagrqc="ca-GrQc", cahept
            emaileucore="email-Eu-core", wikivote="wiki-Vote", facebook="ego-Facebook", internetas="Internet-AS", highschool2013="highschool", karate="karate",
            dolphin="dolphin", iceland="iceland", socepinions1="soc-Epinions1", comdblp="com-DBLP")
 FAM = [("grid:1024", "grid"), ("tree:1000", "random tree"), ("ws:1000:k=4:p=0.1", "small world"), ("rgg:1000:deg=6", "geometric"), ("er:1000:p=0.004", r"Erd\H{o}s--R\'enyi"), ("ba:1000:m=2", "scale free")]
-POL = dict(none="none", proximity="Proximity", ag="AG", gr="GR", lsbm="LSBM", commit="COMMIT", nopush="DEFER-P", defer="DEFER-L", deferB="DEFER", ag_eq="AG-E",
-           kR="$k$-R", aT=r"$\alpha$-T")
-MODELS = [("wc", None, "Weighted cascade"), ("const", 0.8, "Constant, $R_0=0.8$"), ("const", 1.2, "Constant, $R_0=1.2$"), ("het", 1.2, "Heterogeneous, $R_0=1.2$")]
+POL = dict(none="none", proximity="Proximity", ag="AG", gr="GR", sig="SIG", best1="BEST-1", commit="COMMIT", nopush="DEFER-P", defer="DEFER-L", deferI="DEFER",
+           ag_eq="AG-E", gr_eq="GR-E", kR="$k$-R", aT=r"$\alpha$-T", shi=r"$k$-R/$\alpha$-T")
+MODELS = [("wc", None, "Weighted cascade"), ("const", 0.8, "Constant, $R_0=0.8$"), ("const", 1.2, "Constant, $R_0=1.2$"), ("const", 1.5, "Constant, $R_0=1.5$"), ("het", 1.5, "Heterogeneous, $R_0=1.5$")]
 REP = {}
 
 
@@ -67,8 +67,8 @@ def spread(suite):
     for c, R in stats.cells(suite):
         S = R[..., 0].mean(-1)
         X = {p: S[i] for i, p in enumerate(c["policies"])}
-        for fam in ("kR", "aT"):  # best variant in hindsight, per budget: favours the competitor
-            v = [p for p in X if p.startswith(fam + "@")]
+        for fam, pre in (("kR", ("kR@",)), ("aT", ("aT@",)), ("shi", ("kR@", "aT@"))):  # best variant in hindsight, per budget: favours the competitor
+            v = [p for p in X if p.startswith(pre)]
             if v:
                 A = np.stack([X[p] for p in v])
                 best = A.mean(-1).argmin(0)
@@ -121,66 +121,165 @@ def tally_row(label, T):
     return f"{label} & {t['better']} & {t['worse']} & {t['bh_better']} & {t['bh_worse']} & ${pct(t['median_pp'])}$ & $[{pct(t['min_pp'])},\\,{pct(t['max_pp'])}]$ & ${t['median_dz']:.2f}$"
 
 
+def is_model(c, m, r):
+    return c["prob"] == m and (c["r0"] == r if r is not None else c["r0"] is None)
+
+
+def pool(D, A, B):
+    """Difference in saved spread, averaged over budgets per seed set and pooled over networks (equal weights)."""
+    return stats.pooled([np.mean([(X[B][j] - X[A][j]) / X["none"][j].mean() for j in range(len(c["budgets"]))], axis=0) for c, X, _ in D])
+
+
+def star_p(p):
+    return "^{***}" if p < .001 else "^{**}" if p < .01 else "^{*}" if p < .05 else ""
+
+
+PRIMARY = ("sig", "best1", "shi")
+SECOND = ("ag", "gr", "proximity", "commit", "nopush")
+
+
 def part_main():
     D = spread("main")
-    comp = [("deferB", x) for x in ("ag_eq", "ag", "gr", "lsbm", "proximity", "commit", "kR", "aT", "nopush", "defer")] + [("nopush", x) for x in ("ag_eq", "ag", "kR", "aT")] + [("defer", "ag_eq"), ("deferB@small", "ag@small"), ("ag_eq", "ag"), ("ag", "ag@small")]
+    # pooled analysis per probability model
+    Z = {}
+    for m, r, lab in MODELS:
+        Q = [d for d in D if is_model(d[0], m, r)]
+        if Q:
+            Z[m, r] = {x: pool(Q, "deferI", x) for x in PRIMARY + SECOND} | dict(nnet=len(Q))
+    for fam in (PRIMARY, SECOND):  # Holm within the primary family (3 comparisons x models) and within the secondary one
+        k = [(y, x) for y in Z for x in fam]
+        for (y, x), h in zip(k, stats.holm([Z[y][x]["p"] for y, x in k])):
+            Z[y][x]["holm"] = float(h)
+    REP["main_pooled"] = {f"{m}{r}": v for (m, r), v in Z.items()}
+    show = [x for x in MODELS if (x[0], x[1]) in Z]
+    cell = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
+    rows = []
+    for i, x in enumerate(PRIMARY + SECOND):
+        if x == SECOND[0]:
+            rows.append("\\hline")
+        rows.append(("\\up " if x == SECOND[0] else "") + POL[x] + " & " + " & ".join(cell(Z[m, r][x]) for m, r, _ in show))
+    tex("main_pooled", tabular("l" + "r" * len(show), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in show), rows))
+    f, ax = plt.subplots(1, len(show), figsize=(7.2, 2.1), sharey=True)
+    lab = [("sig", "SIG (2026)"), ("best1", "best one-shot plan"), ("shi", r"$k$-R / $\alpha$-T"), ("commit", "COMMIT"), ("ag", "AG"), ("gr", "GR")]
+    for a, (m, r, l) in zip(ax, show):
+        for i, (x, _) in enumerate(lab):
+            v = Z[m, r][x]
+            col = BLUE if x in PRIMARY else INK2
+            a.plot([100 * v["lo"], 100 * v["hi"]], [-i, -i], color=col, lw=1.5, zorder=2)
+            a.plot(100 * v["mean"], -i, "o", ms=5, mfc=col if v["holm"] < .05 else "white", mec=col, mew=1.1, zorder=3)
+        a.axvline(0, color=INK2, lw=.7)
+        a.set_title(l, fontsize=8)
+        a.grid(axis="x"); a.set_axisbelow(True); a.tick_params(length=0)
+        a.set_yticks([-i for i in range(len(lab))], [y for _, y in lab]); a.set_ylim(-len(lab) + .5, .5)
+    f.supxlabel("Additional spread prevented by DEFER (percentage points of the spread without blocking)", fontsize=8.5, color=INK2, y=0.02)
+    f.tight_layout(w_pad=.6)
+    fig("fig_main_pooled", f)
+    # single cells
+    comp = [("deferI", x) for x in PRIMARY + SECOND] + [("nopush", "best1"), ("best1", "sig"), ("sig", "ag")]
     T = {k: contrasts(D, *k) for k in comp}
     REP["main"] = {f"{a}|{b}": tally(t) for (a, b), t in T.items()}
+    REP["main_by_model"] = {f"{a}|{b}": {f"{m}{r}": tally(t[(t.prob == m) & (t.r0.isna() if r is None else t.r0 == r)]) for m, r, _ in show} for (a, b), t in T.items()}
     for (a, b), t in T.items():
-        t.to_csv(os.path.join(OUT, "contrasts", f"main_{a}_vs_{b}.csv".replace("@", "_")), index=False)
+        t.to_csv(os.path.join(OUT, "contrasts", f"main_{a}_vs_{b}.csv"), index=False)
     n = len(T[comp[0]])
-    rows = [tally_row(f"DEFER vs {POL[b]}", T["deferB", b]) for b in ("ag_eq", "ag", "gr", "lsbm", "proximity", "commit", "kR", "aT", "nopush", "defer")]
-    rows += ["\\hline"] + ["\\up " * (i == 0) + tally_row(f"DEFER-P vs {POL[b]}", T["nopush", b]) for i, b in enumerate(("ag_eq", "ag", "kR", "aT"))]
-    rows += ["\\hline", "\\up " + tally_row("DEFER-L vs AG-E", T["defer", "ag_eq"])]
+    rows = [tally_row(f"DEFER vs {POL[b]}", T["deferI", b]) for b in PRIMARY + SECOND]
+    rows += ["\\hline", "\\up " + tally_row("DEFER-P vs BEST-1", T["nopush", "best1"]), tally_row("BEST-1 vs SIG", T["best1", "sig"])]
     tex("main_tally", tabular("lccccccc", f" & \\multicolumn{{2}}{{c}}{{Holm, of {n}}} & \\multicolumn{{2}}{{c}}{{FDR, of {n}}} & \\multicolumn{{3}}{{c}}{{difference in saved spread (pp), effect}} \\\\\n" + TALLY_HEAD, rows))
-    P = T["deferB", "ag_eq"]
-    REP["main_by_model"] = {f"{m}{r}": {b: tally(P[(P.prob == m) & (P.r0.isna() if r is None else P.r0 == r)]) for b in ["all"]} for m, r, _ in MODELS}
-    nets = [x for x in NET if x in set(P.network)]
-    f, ax = plt.subplots(1, 4, figsize=(7.2, 3.5), sharey=True)
-    for a, (m, r, lab) in zip(ax, MODELS):
-        for q, (b, col, mk) in enumerate(((5, BLUE, "o"), (20, ORANGE, "s"), (50, AQUA, "D"))):
-            t = P[(P.prob == m) & (P.r0.isna() if r is None else P.r0 == r) & (P.b == b)].set_index("network")
-            for i, x in enumerate(nets):
-                if x in t.index:
-                    z = t.loc[x]
-                    y = -i + (1 - q) * .26
-                    a.plot([100 * z.pp_lo, 100 * z.pp_hi], [y, y], color=col, lw=1.2, zorder=2)
-                    a.plot(100 * z.pp, y, mk, ms=4.2, mfc=col if z.holm < .05 else "white", mec=col, mew=1, zorder=3, label=f"$b={b}$" if i == 0 and a is ax[0] else None)
-        a.axvline(0, color=INK2, lw=.7)
-        a.set_title(lab, fontsize=8.5)
-        a.grid(axis="x")
-        a.set_axisbelow(True)
-        a.set_yticks([-i for i in range(len(nets))], [NET[x] for x in nets])
-        a.tick_params(length=0)
-    f.supxlabel("Spread saved by DEFER minus spread saved by AG-E (percentage points)", fontsize=8.5, color=INK2, y=0.0)
-    h = [plt.Line2D([], [], color=c, marker=k, ms=4.2, lw=1.2, label=f"$b={b}$") for b, c, k in ((5, BLUE, "o"), (20, ORANGE, "s"), (50, AQUA, "D"))]
-    f.legend(handles=h, loc="upper center", ncol=3, bbox_to_anchor=(.5, 1.02))
-    f.tight_layout(rect=(0, 0, 1, .95), w_pad=.6)
+    nets = [x for x in NET if x in {c["network"] for c, _, _ in D}]
+    sup = [x for x in show if x[1] is not None and x[1] > 1]
+    buds = ((10, BLUE, "o"), (20, ORANGE, "s"), (50, AQUA, "D"))
+    f, axs = plt.subplots(2, len(sup), figsize=(7.2, 6.0), sharey=True, squeeze=False)
+    for row, B in zip(axs, ("sig", "best1")):
+        P = T["deferI", B]
+        for a, (m, r, lab_) in zip(row, sup):
+            for q, (b, col, mk) in enumerate(buds):
+                t = P[(P.prob == m) & (P.r0 == r) & (P.b == b)].set_index("network")
+                for i, x in enumerate(nets):
+                    if x in t.index:
+                        z = t.loc[x]
+                        y = -i + (1 - q) * .26
+                        a.plot([100 * z.pp_lo, 100 * z.pp_hi], [y, y], color=col, lw=1.2, zorder=2)
+                        a.plot(100 * z.pp, y, mk, ms=4, mfc=col if z.holm < .05 else "white", mec=col, mew=1, zorder=3)
+            a.axvline(0, color=INK2, lw=.7)
+            a.set_title(f"vs {'SIG' if B == 'sig' else 'best one-shot plan'}: {lab_}", fontsize=8)
+            a.grid(axis="x"); a.set_axisbelow(True)
+            a.set_yticks([-i for i in range(len(nets))], [NET[x] for x in nets]); a.tick_params(length=0)
+    f.supxlabel("Additional spread prevented by DEFER (percentage points)", fontsize=8.5, color=INK2, y=0.0)
+    f.legend(handles=[plt.Line2D([], [], color=c, marker=k, ms=4.2, lw=1.2, label=f"$b={b}$") for b, c, k in buds], loc="upper center", ncol=3, bbox_to_anchor=(.5, 1.01))
+    f.tight_layout(rect=(0, 0, 1, .98), w_pad=.6)
     fig("fig_main_forest", f)
-    show = ["proximity", "ag", "ag_eq", "gr", "lsbm", "commit", "kR", "aT", "nopush", "defer", "deferB"]
-    rows = []
-    for m, r, lab in MODELS:
-        rows += ([] if not rows else ["\\hline"]) + [("\\up " if rows else "") + f"\\multicolumn{{{len(show) + 2}}}{{@{{}}l}}{{\\emph{{{lab}}}}}"]
-        for x in nets:
-            for c, X, _ in D:
-                if c["network"] == x and c["prob"] == m and c["r0"] == r:
-                    j = c["budgets"].index(20)
-                    v = {p: 1 - X[p][j].mean() / X["none"][j].mean() for p in show}
-                    top = max(round(100 * z, 1) for z in v.values())
-                    rows.append(f"{NET[x]} & {X['none'][j].mean():.0f} & " + " & ".join((f"\\textbf{{{pct(v[p])}}}" if round(100 * v[p], 1) == top else pct(v[p])) for p in show))
-    tex("main_levels", tabular("l" + "r" * (len(show) + 1), "Network & none & " + " & ".join(POL[p] for p in show), rows))
+    cols = ["proximity", "ag", "gr", "sig", "best1", "commit", "kR", "aT", "nopush", "deferI"]
+    for bb in (10, 20, 50):
+        rows = []
+        for m, r, lab_ in show:
+            rows += ([] if not rows else ["\\hline"]) + [("\\up " if rows else "") + f"\\multicolumn{{{len(cols) + 2}}}{{@{{}}l}}{{\\emph{{{lab_}}}}}"]
+            for x in nets:
+                for c, X, _ in D:
+                    if c["network"] == x and is_model(c, m, r):
+                        j = c["budgets"].index(bb)
+                        v = {p: 1 - X[p][j].mean() / X["none"][j].mean() for p in cols}
+                        top = max(round(100 * z, 1) for z in v.values())
+                        rows.append(f"{NET[x]} & {X['none'][j].mean():.0f} & " + " & ".join((f"\\textbf{{{pct(v[p])}}}" if round(100 * v[p], 1) == top else pct(v[p])) for p in cols))
+        tex(f"main_levels_{bb}", tabular("l" + "r" * (len(cols) + 1), "Network & none & " + " & ".join(POL[p] for p in cols), rows))
     rows = []
     for x in nets:
-        s = net_stats(x)
-        rows.append(f"{NET[x]} & {s['n']:,} & {s['m']:,} & {s['mean']:.1f} & {s['max']:,} & {s['het']:.1f} & {s['clust']:.2f} & {s['mod']:.2f}")
-        REP.setdefault("nets", {})[x] = s
+        q = net_stats(x)
+        rows.append(f"{NET[x]} & {q['n']:,} & {q['m']:,} & {q['mean']:.1f} & {q['max']:,} & {q['het']:.1f} & {q['clust']:.2f} & {q['mod']:.2f}")
+        REP.setdefault("nets", {})[x] = q
     tex("networks", tabular("lrrrrrrr", r"Network & $n$ & $m$ & mean deg. & max deg. & $\langle k^2\rangle/\langle k\rangle^2$ & clustering & modularity", rows))
     G = {}
-    for p in ("nopush", "defer", "deferB"):  # diagnostics per run, averaged over cells
+    for p in ("nopush", "deferI"):
         G[p] = {k: float(np.mean([R[c["policies"].index(p), ..., i].mean() for c, _, R in D])) for i, k in enumerate(bench.METRICS)}
-    G["thr_used"] = float(np.mean([(R[c["policies"].index("deferB"), ..., 9] > 0).mean() for c, _, R in D]))
-    G["bound_rel"] = {p: float(np.median([(R[c["policies"].index(p), ..., 6].mean((1, 2)) / X["none"].mean(1)).max() for c, X, R in D])) for p in ("nopush", "deferB")}
+    G["price_used"] = {f"{m}{r}": float(np.mean([(R[c["policies"].index("deferI"), ..., 9] >= 1000).mean() for c, _, R in D if is_model(c, m, r)])) for m, r, _ in show}
+    G["budget_used"] = {f"{m}{r}": {p: float(np.mean([(R[c["policies"].index(p), ..., 1] / np.array(c["budgets"])[:, None, None]).mean() for c, _, R in D if is_model(c, m, r)])) for p in ("best1", "nopush", "deferI")} for m, r, _ in show}
+    G["time"] = {f"{m}{r}": {p: float(np.mean([R[c["policies"].index(p), ..., 10].mean() for c, _, R in D if is_model(c, m, r)])) for p in ("ag", "gr", "sig", "best1", "commit", "kR@3", "deferI")} for m, r, _ in show}
     REP["main_diag"] = G
+
+
+def part_equal():
+    D = spread("equal")
+    rows = []
+    for r in (1.2, 1.5):
+        Q = [d for d in D if d[0]["r0"] == r]
+        if not Q:
+            continue
+        Z = {x: pool(Q, "deferI", x) for x in ("ag", "ag_eq", "gr", "gr_eq", "best1")} | {"inc_ag": pool(Q, "ag_eq", "ag"), "inc_gr": pool(Q, "gr_eq", "gr")}
+        for k, h in zip(Z, stats.holm([v["p"] for v in Z.values()])):
+            Z[k]["holm"] = float(h)
+        REP.setdefault("equal", {})[str(r)] = Z | dict(samples={p: float(np.mean([R[c["policies"].index(p), ..., 3].mean() for c, _, R in Q])) for p in ("ag", "ag_eq", "deferI")})
+        c = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
+        rows.append(f"{r:g} & " + " & ".join(c(Z[k]) for k in ("ag", "ag_eq", "gr", "gr_eq")) + f" & {c(Z['inc_ag'])}")
+    tex("equal", tabular("rrrrrr", "$R_0$ & vs AG & vs AG-E & vs GR & vs GR-E & AG-E vs AG", rows))
+
+
+def part_rivals():
+    D = spread("rivals")
+    P = [("best1", "BEST-1")] + [(f"kR@{k}", f"$k$-R, $b/{k}$ per round") for k in (2, 3, 5, 10)] + [(f"aT@{a}", f"$\\alpha$-T, $\\alpha={a}$") for a in (0.02, 0.05, 0.1, 0.2, 0.4)] + [("deferI", "DEFER")]
+    nets = [c["network"] for c, _, _ in D]
+    Z = {p: pool(D, "deferI", p) for p, _ in P if p != "deferI"}
+    for k, h in zip(Z, stats.holm([v["p"] for v in Z.values()])):
+        Z[k]["holm"] = float(h)
+    REP["rivals"] = Z
+    rows = []
+    for p, l in P:
+        v = "" if p == "deferI" else f"${pct(Z[p]['mean'])}{star_p(Z[p]['holm'])}$ $[{pct(Z[p]['lo'])},\\,{pct(Z[p]['hi'])}]$"
+        rows.append(l + " & " + " & ".join(pct(1 - X[p][0].mean() / X["none"][0].mean()) for _, X, _ in D) + f" & {v}")
+    tex("rivals", tabular("l" + "r" * (len(nets) + 1), "Policy & " + " & ".join(NET[x] for x in nets) + " & DEFER minus policy (pp)", rows))
+
+
+def part_trees():
+    T = pd.DataFrame(json.load(open(os.path.join(OUT, "trees.json"))))
+    lab = dict(recursive="random recursive", preferential="preferential", powergrid="spanning tree, power-grid", euroroad="spanning tree, euroroad")
+    rows = []
+    for (k, p), z in T.groupby(["kind", "p"], sort=False):
+        ex = {q: z[q].sum() / z.bound.sum() - 1 for q in ("sig", "best1", "kR", "nopush", "deferI")}
+        rows.append(f"{lab[k]} & {p:g} & {z.none.mean():.1f} & {z.bound.mean():.2f} & " + " & ".join(f"{z[q].mean():.2f}" for q in ("sig", "best1", "kR", "nopush", "deferI")) + f" & {pct(ex['best1'], 0)} & {pct(ex['deferI'], 0)}")
+        REP.setdefault("trees", {})[f"{k}{p}"] = ex | dict(none=float(z.none.mean()), bound=float(z.bound.mean()))
+    S = lambda q: float((T.none - T[q]).sum() / (T.none - T.bound).sum())
+    REP["trees_all"] = {q: S(q) for q in ("sig", "best1", "kR", "nopush", "deferI")}
+    C = {q: stats.pooled([((z[q] - z.deferI) / z.none.mean()).to_numpy() for _, z in T.groupby(["kind", "p", "b"])]) for q in ("sig", "best1", "kR", "nopush")}
+    REP["trees_contrast"] = C
+    tex("trees", tabular("lrrrrrrrrrr", r" & & & lower & \multicolumn{5}{c}{mean spread} & \multicolumn{2}{c}{above bound (\%)} \\" "\n" r"Tree & $p$ & none & bound & SIG & BEST-1 & $k$-R & DEFER-P & DEFER & BEST-1 & DEFER", rows))
 
 
 def part_star():
@@ -188,17 +287,17 @@ def part_star():
     g = T[T.L == 30]
     rows = []
     for _, z in g[(g.p.isin([.05, .1, .2, .4])) & g.b.isin([1, 2, 4, 8]) & g.Delta.isin([4, 16])].iterrows():
-        rows.append(f"{int(z.Delta)} & {z.p:g} & {int(z.b)} & {z.one_shot:.2f} & {z.wait:.2f} & {z.optimum:.2f} & {z.nopush:.2f} & {z.defer:.2f} & {z.kR:.2f} & {z.deferB:.2f} ({z.deferB_se:.2f})")
+        rows.append(f"{int(z.Delta)} & {z.p:g} & {int(z.b)} & {z.one_shot:.2f} & {z.wait:.2f} & {z.optimum:.2f} & {z.nopush:.2f} & {z.defer:.2f} & {z.kR:.2f} & {z.deferI:.2f} ({z.deferI_se:.2f})")
     tex("star", tabular("rrrrrrrrrr", r"$\Delta$ & $p$ & $b$ & one-shot & waiting & optimum & DEFER-P & DEFER-L & $k$-R & DEFER", rows))
     z = lambda a, se: (T[a] - T.one_shot) / np.maximum(T[se], 1e-9)
     REP["star"] = dict(cells=len(T), wait_better=int((T.wait > T.one_shot + 1e-9).sum()),
-                       defer_vs_opt_median=float((T.deferB / T.optimum).median()), defer_vs_opt_min=float((T.deferB / T.optimum).min()),
-                       **{k + "_below_oneshot": int((z(k, k + "_se") < -3).sum()) for k in ("nopush", "defer", "deferB", "kR")},
-                       **{k + "_above_oneshot": int((z(k, k + "_se") > 3).sum()) for k in ("nopush", "defer", "deferB", "kR")},
-                       **{k + "_loss_max": float((1 - T[k] / T.one_shot).max()) for k in ("nopush", "defer", "deferB", "kR")},
-                       max_gain=float((T.deferB / T.one_shot).max()), beats_kR=int(((T.deferB - T.kR) / np.hypot(T.deferB_se, T.kR_se) > 3).sum()))
+                       defer_vs_opt_median=float((T.deferI / T.optimum).median()), defer_vs_opt_min=float((T.deferI / T.optimum).min()),
+                       **{k + "_below_oneshot": int((z(k, k + "_se") < -3).sum()) for k in ("nopush", "defer", "deferI", "kR")},
+                       **{k + "_above_oneshot": int((z(k, k + "_se") > 3).sum()) for k in ("nopush", "defer", "deferI", "kR")},
+                       **{k + "_loss_max": float((1 - T[k] / T.one_shot).max()) for k in ("nopush", "defer", "deferI", "kR")},
+                       max_gain=float((T.deferI / T.one_shot).max()), beats_kR=int(((T.deferI - T.kR) / np.hypot(T.deferI_se, T.kR_se) > 3).sum()))
     f, ax = plt.subplots(1, 2, figsize=(6.6, 2.7))
-    for a, (k, t) in zip(ax, (("deferB", "DEFER"), ("defer", "DEFER-L (local push-down rule)"))):
+    for a, (k, t) in zip(ax, (("deferI", "DEFER"), ("defer", "DEFER-L (local push-down rule)"))):
         for p, col, mk in ((.05, BLUE, "o"), (.1, ORANGE, "s"), (.2, AQUA, "D")):
             q = T[(T.p == p) & (T.L >= 5)]
             a.plot(q.optimum / q.one_shot, q[k] / q.one_shot, mk, ms=4.5, mfc=col, mec="white", mew=.6, label=f"$p={p:g}$", ls="none")
@@ -222,7 +321,7 @@ def part_star():
 
 def part_synthetic():
     D = spread("synthetic")
-    comp = [("deferB", x) for x in ("ag_eq", "ag", "commit", "kR", "aT", "nopush", "defer")] + [("nopush", "ag_eq"), ("defer", "ag_eq")]
+    comp = [("deferI", x) for x in ("sig", "best1", "shi", "ag", "gr", "commit", "nopush")] + [("nopush", "best1")]
     T = {k: contrasts(D, *k) for k in comp}
     REP["synthetic"] = {f"{a}|{b}": tally(t) for (a, b), t in T.items()}
     for (a, b), t in T.items():
@@ -230,7 +329,7 @@ def part_synthetic():
     n = len(T[comp[0]])
     tex("synthetic_tally", tabular("lccccccc", f" & \\multicolumn{{2}}{{c}}{{Holm, of {n}}} & \\multicolumn{{2}}{{c}}{{FDR, of {n}}} & \\multicolumn{{3}}{{c}}{{difference in saved spread (pp), effect}} \\\\\n" + TALLY_HEAD,
                                    [tally_row(f"{POL[a]} vs {POL[b]}", T[a, b]) for a, b in comp]))
-    P = T["deferB", "ag_eq"]
+    P = T["deferI", "best1"]
     f, ax = plt.subplots(1, 3, figsize=(7.2, 2.7), sharey=True)
     r0 = sorted(P.r0.unique())
     lim = max(.05, P.groupby(["network", "r0", "b"]).pp.mean().abs().max())
@@ -295,64 +394,66 @@ def wlabel(c):
 
 def part_robustness():
     D = spread("robustness")
-    comp = [("deferB", "ag_eq"), ("nopush", "ag_eq"), ("deferB", "none"), ("nopush@h1", "ag_eq"), ("nopush@h2", "ag_eq")]
     keys = [wlabel(c) for c, _, _ in D]
-    T = {k: contrasts(D, *k) for k in comp}
-    rows = []
+    rows, Z = [], {}
     for key in sorted(set(keys)):
-        i = [j for j, k in enumerate(keys) if k == key]
-        pool = lambda a: 1 - sum(D[j][1][a].mean() for j in i) / sum(D[j][1]["none"].mean() for j in i)
-        r = lambda k: T[k].iloc[i]
-        cnt = lambda t: f"{int(((t.holm < .05) & (t['diff'] > 0)).sum())}/{int(((t.holm < .05) & (t['diff'] < 0)).sum())}"
-        rel = lambda t: f"${pct(t['diff'].sum() / t.none.sum())}$"
-        h = "nopush@h2" if D[i[0]][0]["delay"] == 2 else "nopush@h1"
-        rows.append(f"{key[1]} & {pct(pool('ag_eq'))} & {pct(pool('nopush'))} & {pct(pool(h))} & {pct(pool('deferB'))} & {rel(r(('deferB', 'ag_eq')))} & {cnt(r(('deferB', 'ag_eq')))} & {rel(r(('nopush', 'ag_eq')))} & {cnt(r(('nopush', 'ag_eq')))}")
-        REP.setdefault("robustness", {})[key[1]] = {a: float(pool(a)) for a in ("ag", "ag_eq", "nopush", "nopush@h1", "nopush@h2", "deferB")} | {"_vs_".join(k): tally(r(k)) for k in comp}
-    tex("robustness", tabular(r"p{0.31\textwidth}rrrrrcrc", r" & \multicolumn{4}{c}{spread saved (\%)} & \multicolumn{2}{c}{DEFER vs AG-E} & \multicolumn{2}{c}{DEFER-P vs AG-E} \\" "\n" r"Violation & AG-E & DEFER-P & look-ahead & DEFER & diff.\ (pp) & +/$-$ & diff.\ (pp) & +/$-$", rows))
+        Q = [d for d, k in zip(D, keys) if k == key]
+        h = "nopush@h2" if Q[0][0]["delay"] == 2 else "nopush@h1"
+        Z[key] = {x: pool(Q, "deferI", x) for x in ("sig", "best1", "kR")} | {"look": pool(Q, h, "best1"), "P": pool(Q, "nopush", "best1")}
+        Z[key]["lev"] = {p: float(np.mean([1 - X[p][0].mean() / X["none"][0].mean() for _, X, _ in Q])) for p in ("sig", "best1", "kR", "nopush", h, "deferI")}
+        Z[key]["h"] = h
+    fam = [(k, x) for k in Z for x in ("sig", "best1", "kR", "look", "P")]
+    for (k, x), h in zip(fam, stats.holm([Z[k][x]["p"] for k, x in fam])):
+        Z[k][x]["holm"] = float(h)
+    c = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
+    for k, z in sorted(Z.items()):
+        L = z["lev"]
+        rows.append(f"{k[1]} & {pct(L['best1'])} & {pct(L['nopush'])} & {pct(L[z['h']])} & {pct(L['deferI'])} & {c(z['sig'])} & {c(z['best1'])} & {c(z['kR'])}")
+    REP["robustness"] = {k[1]: {a: b for a, b in v.items()} for k, v in Z.items()}
+    tex("robustness", tabular(r"p{0.27\textwidth}rrrrrrr", r" & \multicolumn{4}{c}{spread prevented (\%)} & \multicolumn{3}{c}{DEFER minus \dots\ (pp)} \\" "\n" r"Violation & BEST-1 & DEFER-P & look-ahead & DEFER & SIG & BEST-1 & $k$-R", rows))
 
 
 def part_sensitivity():
     D = spread("sensitivity")
     base = lambda c: c["n_seeds"] == 10 and c["seed_rule"] == "random"
+    c = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
     rows, F = [], []
     for th in (50, 100, 200, 400, 800):
         Q = [d for d in D if d[0]["theta"] == th and base(d[0])]
         if not Q:
             continue
-        r = [f"{th}"]
-        for p in ("nopush", "deferB"):
-            T = contrasts(Q, p, "ag_eq")
-            g = lambda i: np.sum([R[c["policies"].index(p), ..., i].sum() for c, _, R in Q])
-            runs = np.sum([R[0, ..., 0].size for _, _, R in Q])
-            ag = np.mean([X["ag"].mean() for _, X, _ in Q])
-            v = dict(theta=th, policy=p, rel=float(1 - T.mean_a.sum() / T.mean_b.sum()), tests=float(g(4) / runs), swaps=float(g(5) / runs), false=float(g(7) / max(g(5), 1)), regret=float(g(8) / runs), bound=float(g(6) / runs), ag=float(ag))
-            F.append(v)
-            r += [f"${pct(v['rel'])}$", f"{v['swaps']:.2f}", pct(v["false"]), f"{v['regret']:.3f}", f"{v['bound']:.2f}"]
-        rows.append(" & ".join(r))
+        g = lambda i: float(np.sum([R[k["policies"].index("deferI"), ..., i].sum() for k, _, R in Q]))
+        runs = float(np.sum([R[0, ..., 0].size for _, _, R in Q]))
+        F.append(dict(theta=2 * th, gain=pool(Q, "deferI", "best1"), swaps=g(5) / runs, false=g(7) / max(g(5), 1), regret=g(8) / runs, bound=g(6) / runs, spread=float(np.mean([X["deferI"].mean() for _, X, _ in Q])),
+                      best=float(np.mean([X["best1"].mean() for _, X, _ in Q]))))
+    for v, h in zip(F, stats.holm([v["gain"]["p"] for v in F])):
+        v["gain"]["holm"] = float(h)
+        rows.append(f"{v['theta']} & {c(v['gain'])} & {v['swaps']:.2f} & {pct(v['false'])} & {v['regret']:.2f} & {v['bound']:.2f} & {v['spread']:.1f} & {v['best']:.1f}")
     REP["sens_theta"] = F
-    tex("sens_theta", tabular("rrrrrrrrrrr", r" & \multicolumn{5}{c}{DEFER-P} & \multicolumn{5}{c}{DEFER} \\" "\n" r"$\theta$ & red. & swaps & inferior & loss & bound & red. & swaps & inferior & loss & bound", rows))
+    tex("sens_theta", tabular("rrrrrrrr", r"$\theta$ & DEFER minus BEST-1 (pp) & swaps & inferior (\%) & loss & bound & DEFER & BEST-1", rows))
     Q = [d for d in D if d[0]["theta"] == 200 and base(d[0])]
-    lab = [("nopush@m0", r"DEFER-P, $\kappa=0$"), ("nopush", r"DEFER-P, $\kappa=1$"), ("nopush@m2", r"DEFER-P, $\kappa=2$"), ("deferB@m0", r"DEFER, $\kappa=0$"), ("deferB", r"DEFER, $\kappa=1$"), ("deferB@m2", r"DEFER, $\kappa=2$"),
-           ("defer", r"DEFER-L, smallest marginal saving"), ("defer@lam1", "DEFER-L, mean marginal saving"), ("defer@lam2", "DEFER-L, median marginal saving"), ("defer@lam3", "DEFER-L, saving of an extra unit")]
-    nets = [c["network"] for c, _, _ in Q]
-    rows, TT = [], {p: contrasts(Q, p, "ag_eq") for p, _ in lab}
-    hol = stats.holm(np.concatenate([TT[p].p for p, _ in lab])).reshape(len(lab), -1)
-    for i, (p, l) in enumerate(lab):
-        T = TT[p]
-        if p in ("deferB@m0", "defer"):
-            rows.append("\\hline")
-        rows.append(("\\up " if p in ("deferB@m0", "defer") else "") + l + " & " + " & ".join(f"${pct(z.rel)}{'^{*}' if h < .05 else ''}$" for z, h in zip(T.itertuples(), hol[i])) + f" & ${pct(1 - T.mean_a.sum() / T.mean_b.sum())}$")
-        REP.setdefault("sens_variant", {})[p] = dict(zip(nets, map(float, T.rel))) | dict(pooled=float(1 - T.mean_a.sum() / T.mean_b.sum()))
-    tex("sens_variant", tabular("l" + "r" * (len(nets) + 1), "Variant & " + " & ".join(NET[x] for x in nets) + " & pooled", rows))
-    rows = []
+    lab = [("deferI", "DEFER"), ("deferI@m0", r"DEFER, $\kappa=0$"), ("deferI@m2", r"DEFER, $\kappa=2$"), ("deferI@cold", "DEFER without a one-shot start plan"), ("deferI@c15", "DEFER with all challenger classes"),
+           ("deferI@c4", "DEFER-S (savings thresholds)"), ("nopush", "DEFER-P (pure deferral)"), ("defer", "DEFER-L (local push-down)")]
+    Z = {p: (pool(Q, p, "best1"), pool(Q, p, "deferI") if p != "deferI" else None) for p, _ in lab}
+    fam = [(p, i) for p in Z for i in (0, 1) if Z[p][i]]
+    for (p, i), h in zip(fam, stats.holm([Z[p][i]["p"] for p, i in fam])):
+        Z[p][i]["holm"] = float(h)
+    REP["sens_variant"] = {p: dict(best1=v[0], deferI=v[1]) for p, v in Z.items()}
+    tex("sens_variant", tabular("l" + "r" * (len(Q) + 2), "Variant & " + " & ".join(NET[k["network"]] for k, _, _ in Q) + " & minus BEST-1 (pp) & minus DEFER (pp)",
+                                [f"{l} & " + " & ".join(pct(1 - X[p][0].mean() / X["none"][0].mean()) for _, X, _ in Q) + f" & {c(Z[p][0])} & " + (c(Z[p][1]) if Z[p][1] else "") for p, l in lab]))
+    rows, Z = [], {}
     for ns, rule in ((10, "random"), (50, "random"), (1, "degree"), (10, "degree")):
         Q = [d for d in D if d[0]["n_seeds"] == ns and d[0]["seed_rule"] == rule and d[0]["theta"] == 200]
         if Q:
-            T, U = contrasts(Q, "deferB", "ag_eq"), contrasts(Q, "nopush", "ag_eq")
-            nets = [c["network"] for c, _, _ in Q]
-            rows.append(f"{ns} {'random' if rule == 'random' else 'high-degree'} & " + " & ".join(f"${pct(z.rel)}{'^{*}' if z.holm < .05 else ''}$" for z in T.itertuples()) + f" & ${pct(1 - T.mean_a.sum() / T.mean_b.sum())}$ & ${pct(1 - U.mean_a.sum() / U.mean_b.sum())}$")
-            REP.setdefault("sens_seeds", {})[f"{ns}{rule}"] = dict(zip(nets, map(float, T.rel)))
-    tex("sens_seeds", tabular("l" + "r" * (len(nets) + 2), "Seeds & " + " & ".join(NET[x] for x in nets) + " & pooled & DEFER-P", rows))
+            Z[ns, rule] = {x: pool(Q, "deferI", x) for x in ("sig", "best1")} | dict(lev={p: float(np.mean([1 - X[p][0].mean() / X["none"][0].mean() for _, X, _ in Q])) for p in ("best1", "deferI")}, none=float(np.mean([X["none"].mean() for _, X, _ in Q])),
+                             sig_available="sig" in Q[0][1])
+    fam = [(k, x) for k in Z for x in ("sig", "best1")]
+    for (k, x), h in zip(fam, stats.holm([Z[k][x]["p"] for k, x in fam])):
+        Z[k][x]["holm"] = float(h)
+    for (ns, rule), z in Z.items():
+        rows.append(f"{ns} {'random' if rule == 'random' else 'high-degree'} & {z['none']:.0f} & {pct(z['lev']['best1'])} & {pct(z['lev']['deferI'])} & {c(z['sig'])} & {c(z['best1'])}")
+    REP["sens_seeds"] = {f"{a}{b}": v for (a, b), v in Z.items()}
+    tex("sens_seeds", tabular("lrrrrr", r"Seeds & none & BEST-1 (\%) & DEFER (\%) & DEFER minus SIG (pp) & DEFER minus BEST-1 (pp)", rows))
 
 
 def part_benders():
@@ -361,10 +462,10 @@ def part_benders():
     for x, z in T.groupby("network", sort=False):
         s = lambda k, base="test_none": pct(1 - z[k].sum() / z[base].sum())
         gap = (z.saa_ag - z.saa_opt) / z.saa_none.clip(lower=1e-9)
-        rows.append(f"{NET[x]} & {int(z.optimal.sum())}/{len(z)} & {z.sec.median():.1f} & {z.sec_deferB.median():.2f} & {pct(gap[z.optimal].mean())} & {s('test_ag')} & {s('test_gr')} & {s('test_benders')} & {s('test_nopush_benders')} & {s('test_nopush')} & {s('test_deferB')} & {s('test_deferB_benders')}")
-        REP.setdefault("benders", {})[x] = dict(solved=int(z.optimal.sum()), n=len(z), sec=float(z.sec.median()), secD=float(z.sec_deferB.median()), gap=float(gap[z.optimal].mean()), **{k: float(1 - z[k].sum() / z.test_none.sum()) for k in z if k.startswith("test_")})
+        rows.append(f"{NET[x]} & {int(z.optimal.sum())}/{len(z)} & {z.sec.median():.1f} & {z.sec_deferI.median():.2f} & {pct(gap[z.optimal].mean())} & {s('test_ag')} & {s('test_gr')} & {s('test_benders')} & {s('test_nopush_benders')} & {s('test_nopush')} & {s('test_deferI')} & {s('test_deferI_benders')}")
+        REP.setdefault("benders", {})[x] = dict(solved=int(z.optimal.sum()), n=len(z), sec=float(z.sec.median()), secD=float(z.sec_deferI.median()), gap=float(gap[z.optimal].mean()), **{k: float(1 - z[k].sum() / z.test_none.sum()) for k in z if k.startswith("test_")})
     C = {}
-    pair = [("test_benders", "test_ag"), ("test_deferB", "test_benders"), ("test_nopush", "test_benders"), ("test_deferB_benders", "test_deferB"), ("test_nopush_benders", "test_nopush")]
+    pair = [("test_benders", "test_ag"), ("test_deferI", "test_benders"), ("test_nopush", "test_benders"), ("test_deferI_benders", "test_deferI"), ("test_nopush_benders", "test_nopush")]
     for a, b in pair:
         C[f"{a}|{b}"] = {x: stats.contrast(z[a].to_numpy(), z[b].to_numpy()) for x, z in T.groupby("network", sort=False)}
         for x, h in zip(C[f"{a}|{b}"], stats.holm([v["p"] for v in C[f"{a}|{b}"].values()])):
@@ -380,10 +481,10 @@ def part_scaling():
         x = z["network"]
         nm = NET.get(x) or (("small world" if x.startswith("ws") else "scale free") + f", $n=10^{{{len(x.split(':')[1]) - 1}}}$")
         if "error" in z:
-            rows.append(f"{nm} & & & {z['b']} & {z['theta']} & \\multicolumn{{7}}{{c}}{{time limit exceeded}}")
+            rows.append(f"{nm} & & & {z['b']} & {2 * z['theta']} & \\multicolumn{{8}}{{c}}{{time limit exceeded}}")
         else:
-            rows.append(f"{nm} & {z['n']:,} & {z['m']:,} & {z['b']} & {z['theta']} & {z['reach']:.0f} & {z['rounds']:.1f} & {z['sec_ag']:.2f} & {z['sec_nopush']:.2f} & {z['sec_deferB']:.2f} & {z['max_deferB']:.1f} & {z['mem_mb']:.0f}")
-    tex("scaling", tabular("lrrrrrrrrrrr", r"Network & $n$ & $m$ & $b$ & $\theta$ & spread & rounds & AG & DEFER-P & DEFER & max. & MB", rows))
+            rows.append(f"{nm} & {z['n']:,} & {z['m']:,} & {z['b']} & {2 * z['theta']} & {z['reach']:.0f} & {z['rounds']:.1f} & {z['sec_ag']:.2f} & {z['sec_gr']:.2f} & {z['sec_sig']:.2f} & {z['sec_deferI']:.2f} & {z['max_deferI']:.1f} & {z['mem_mb']:.0f}")
+    tex("scaling", tabular("lrrrrrrrrrrrr", r"Network & $n$ & $m$ & $b$ & $\theta$ & spread & rounds & AG & GR & SIG & adaptive & max. & MB", rows))
     REP["scaling"] = T
 
 
@@ -392,7 +493,7 @@ if __name__ == "__main__":
     rp = os.path.join(OUT, "report.json")
     if os.path.exists(rp):
         REP.update(json.load(open(rp)))
-    parts = sys.argv[1:] or [p for p in ("main", "star", "synthetic", "robustness", "sensitivity", "benders", "scaling") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
+    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "scaling") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
     for p in parts:
         REP.pop(p, None)
         globals()["part_" + p]()

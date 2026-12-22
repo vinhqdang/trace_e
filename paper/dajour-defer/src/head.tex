@@ -1,0 +1,64 @@
+\documentclass[preprint,11pt]{elsarticle}
+\usepackage{amsmath,amssymb,amsthm,amsfonts,bm}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usepackage{subcaption}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\emergencystretch=3em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+% restated statements in the appendix
+\newenvironment{repeattheorem}[1][]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
+\newenvironment{repeatlemma}[1][]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
+\newenvironment{repeatproposition}[1][]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
+\newenvironment{repeatremark}[1][]{\par\medskip\noindent\textbf{#1.}\ \itshape}{\par\medskip}
+\newcommand{\up}{\rule{0pt}{2.6ex}}
+\newcommand{\down}{\rule[-1.2ex]{0pt}{0pt}}
+\newcommand{\Rspread}{R}
+\newcommand{\FF}{F}
+
+\journal{Decision Analytics Journal}
+
+\begin{document}
+
+\begin{frontmatter}
+\title{A Deferred Frontier Blocking Framework for Adaptive Influence Minimization and Network Decision-Making}
+\author[a]{Quang-Vinh Dang}
+\ead{vinh.dq4@buv.edu.vn}
+\author[b]{Dat Le}
+\ead{datla@uef.edu.vn}
+\author[c]{Minh Ngoc Dinh\corref{cor1}}
+\ead{minh.dinh@maeducation.com}
+\cortext[cor1]{Corresponding author.}
+\affiliation[a]{organization={British University Vietnam},
+            city={Hung Yen},
+            country={Vietnam}}
+\affiliation[b]{organization={Department of Science, Technology, and International Projects, Ho Chi Minh City University of Economics and Finance},
+            city={Ho Chi Minh City},
+            postcode={700000},
+            country={Vietnam}}
+\affiliation[c]{organization={Millennia Education},
+            city={Ho Chi Minh City},
+            country={Vietnam}}
+
+\begin{abstract}
+@@ABS@@
+\end{abstract}
+
+\begin{keyword}
+Influence minimization \sep Adaptive optimization \sep Sequential decision-making \sep Network analytics \sep Resource allocation \sep Stochastic optimization
+\end{keyword}
+\end{frontmatter}
+

@@ -54,7 +54,7 @@ def robustness():
 
 def sensitivity():
     out = []
-    pol = ["none", "best1", "nopush", "defer", "deferI", "deferI@c4", "deferI@c15", "deferI@m0", "deferI@m2", "deferI@cold"]
+    pol = ["none", "sig", "best1", "nopush", "defer", "deferI", "deferI@c4", "deferI@c15", "deferI@m0", "deferI@m2", "deferI@cold"]
     for n in THREE:
         for th in (50, 100, 200, 400, 800):
             out.append({**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2, "theta": th, "theta_check": 4000,

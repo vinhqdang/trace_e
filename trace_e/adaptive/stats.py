@@ -89,3 +89,30 @@ def tally(T, alpha=0.05):
                 bh_better=int(((T.bh < alpha) & (T["diff"] > 0)).sum()), bh_worse=int(((T.bh < alpha) & (T["diff"] < 0)).sum()),
                 median_rel=float(T.rel.median()), min_rel=float(T.rel.min()), max_rel=float(T.rel.max()),
                 pooled=float(1 - T.mean_a.sum() / T.mean_b.sum()))
+
+
+def pooled(blocks, seed=0):
+    """Pooled contrast over strata (networks). ``blocks``: one array per stratum with one normalized difference per seed set.
+    Strata are weighted equally; sign flips are per seed set and the bootstrap resamples seed sets within strata."""
+    rng = np.random.default_rng(seed)
+    K = len(blocks)
+
+    def t_of(M, V):  # rows of stratum means and variances of the mean
+        return M.sum(1) / np.sqrt(np.maximum(V.sum(1), 1e-300))
+
+    m = np.array([[x.mean() for x in blocks]])
+    v = np.array([[x.var(ddof=1) / len(x) for x in blocks]])
+    if v.sum() < 1e-24:
+        return dict(mean=float(m.mean()), lo=float(m.mean()), hi=float(m.mean()), dz=0.0, p=1.0)
+    t = abs(t_of(m, v)[0])
+    cnt = 0
+    for _ in range(FLIPS // 5000):
+        M, V = np.empty((5000, K)), np.empty((5000, K))
+        for k, x in enumerate(blocks):
+            n = len(x)
+            M[:, k] = (rng.integers(0, 2, (5000, n), dtype=np.int8) * 2 - 1) @ x / n
+            V[:, k] = np.maximum((x ** 2).sum() - n * M[:, k] ** 2, 0) / (n - 1) / n
+        cnt += int((np.abs(t_of(M, V)) >= t - 1e-9).sum())
+    B = np.mean([x[rng.integers(0, len(x), (BOOT, len(x)))].mean(1) for x in blocks], axis=0)
+    a = np.concatenate(blocks)
+    return dict(mean=float(m.mean()), lo=float(np.quantile(B, .025)), hi=float(np.quantile(B, .975)), dz=float(a.mean() / a.std(ddof=1)), p=(cnt + 1) / (FLIPS + 1))
