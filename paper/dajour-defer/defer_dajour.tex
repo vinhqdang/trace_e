@@ -62,7 +62,29 @@ Influence minimization \sep Adaptive optimization \sep Sequential decision-makin
 \end{keyword}
 \end{frontmatter}
 
-STUB
+\section{Introduction}\label{sec:intro}
+
+False information can spread faster and farther than true information online \citep{vosoughi2018,lazer2018}, and the same cascade structure describes contagion in public health, enterprise cyber-security and supply networks. Consider a security team that learns that a handful of machines have been compromised, or a health authority that has detected a few cases of an infectious disease. Each can isolate a small number of machines, or quarantine a small number of people, but not many. The standard treatment asks which targets to pick \emph{now}, and commits the whole budget before anything further is known. Real interventions need not work this way: after some hours or days the team sees which machines have actually been reached, and the authority sees which contacts have actually become infected. The practical question is whether to spend the budget at once or to hold part of it back and spend it where the outbreak goes. Holding back is risky, because a cascade can pass through a vertex before it is blocked, but it avoids spending budget on targets that the cascade never reaches.
+
+The problem is \emph{influence minimization} (IMIN) \citep{xie2023,xie2024}: given the seeds of a cascade under the independent cascade model and a budget of vertices that can be removed, choose the vertices that minimize the expected final spread. IMIN is the counterpart of influence \emph{maximization} \citep{kempe2003}. Unlike maximization its objective is not supermodular, so greedy selection carries no approximation guarantee, and the problem is NP-hard and hard to approximate \citep{xie2023}. Recent work has made the choice of blockers much faster and better: AdvancedGreedy and GreedyReplace \citep{xie2023,xie2024}, the Sandwich family \citep{wang2024sandwich} and, most recently, source-integrated sampling \citep{chen2026sig}. All these methods are \emph{one-shot}: the entire budget is spent before the cascade is observed.
+
+\paragraph{What we ask} Observation-based blocking was introduced by \citet{shi2019} for the linear threshold model, with policies that fix in advance how much is spent per round. Three questions remain open for influence minimization under the independent cascade model. What is the right price of a unit of budget when it can be spent now, elsewhere or later? Can a policy adapt to the cascade and still be safe, that is, provably not much worse than the best plan available at the start, with the finite samples it actually uses? And in which networks and regimes does adapting pay, once it is compared with the strongest one-shot methods and not only with a single greedy plan?
+
+\paragraph{A numerical illustration} Seed $s$ has four neighbors, each reached independently with probability $0.1$; a reached neighbor starts a private chain of $50$ further vertices that the cascade follows with certainty. Without blocking the expected spread is $20.4$ vertices. With a budget of one block, the best one-shot choice removes one neighbor in advance and leaves an expected spread of $15.3$, because it must protect against a threat that is absent $90\%$ of the time. A policy that waits one round, sees which neighbors were reached, and blocks the first vertex of one reached chain has an expected spread of $3.2$ (Section~\ref{sec:defer-example}).
+
+\paragraph{What we propose} DEFER is an adaptive algorithm with two parts. Its \emph{price policies} relax the budget constraint: every block costs a price $\lambda$, and a fixed-point equation propagates this price through the network, so that the damage expected behind a vertex is capped by what it would cost to stop it later. An exposed vertex is blocked when its index, the damage expected if it is left alone in this round, exceeds the price. The second part is a safeguard. DEFER starts from the best available one-shot plan, defers its blocks until the cascade is next to them, and moves to a price policy only when a comparison on fresh samples shows an improvement.
+
+\paragraph{Contributions}
+\begin{enumerate}
+\item \emph{A priced index for blocking decisions} (Section~\ref{sec:price}). We show that the capped costs are the unique solution of the fixed-point equation, that the resulting policy has expected cost at most an explicit potential on \emph{every} graph, and that it is optimal for the priced problem on trees, which also gives a lower bound on the spread of every adaptive policy with the same budget (Theorem~\ref{thm:price}). We know of no earlier index policy for blocking cascades.
+\item \emph{A finite-sample guarantee for the implemented algorithm} (Section~\ref{sec:defer-theory}). The probability of accepting an inferior policy and the total expected loss against the one-shot plan are bounded for any sample size (Theorem~\ref{thm:defer-dominates}), and the \emph{same} algorithm attains an unbounded gain over the best one-shot plan on a family of instances (Theorem~\ref{thm:adaptivity-gap}).
+\item \emph{Structural conditions} under which waiting can or cannot pay, and an explanation of why local rules fail when several deferred targets compete for the budget (Section~\ref{sec:pushdown}).
+\item \emph{A pre-specified experimental study} against the most recent one-shot method, the best of three one-shot plans, and the adaptive policies of \citet{shi2019}, on ten empirical networks and five probability models, with the seed set as the statistical unit and correction for multiple comparisons, and with tests of misspecified probabilities, correlated propagation, incomplete observation, delayed interventions and structural failures (Section~\ref{sec:experiments}).
+\end{enumerate}
+
+@@FINDINGS@@
+
+\paragraph{Roadmap} Section~\ref{sec:related} reviews related work and Section~\ref{sec:prelim} fixes the model. Section~\ref{sec:defer} presents DEFER, its guarantees and its complexity. Section~\ref{sec:experiments} reports the experiments. Section~\ref{sec:discussion} discusses implications and limitations and concludes. Proofs and further tables are in the appendices.
 
 \section{Related Work}\label{sec:related}
 
@@ -168,7 +190,7 @@ A one-shot solution is the special case in which all blocks are made at $h_0$, s
 \centering
 \caption{Notation.}\label{tab:notation}
 \small
-\begin{tabular}{@{}ll@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.72\textwidth}@{}}
 \hline
 \up Symbol & Meaning \\
 \hline
@@ -200,7 +222,7 @@ When $u$ is active and its attempt on an inactive vertex $v$ is still to come, t
 \begin{equation}\label{eq:fixedpoint}
 C^\lambda_{uv}\;=\;\min\Bigl\{\lambda,\;p(u,v)\Bigl(1+\sum_{w\ne u}C^\lambda_{vw}\Bigr)\Bigr\},
 \end{equation}
-where $u$ and $v$ range over the inactive, unblocked vertices and the sum is over the out-neighbors $w$ of $v$ other than $u$ that are inactive and unblocked. Let $H^\lambda_v=\sum_wC^\lambda_{vw}$. Let $X_t$ be the set of inactive, unblocked out-neighbors of the frontier $F_t$ (the \emph{exposed} vertices), let $U_v\subseteq F_t$ be the frontier vertices that expose $v$, and let $q_v=1-\prod_{u\in U_v}(1-p(u,v))$ be the probability that $v$ is activated in the coming round. The \emph{price index} of an exposed vertex is
+where $u$ and $v$ range over the vertices that are inactive and unblocked when the policy is formed, and the sum is over the out-neighbors $w$ of $v$ other than $u$ in the same set. The costs are then held fixed while the policy runs. We set $C^\lambda_{vu}=0$ if there is no arc $(v,u)$ or if $u$ or $v$ was already active or blocked when the policy was formed. Let $H^\lambda_v=\sum_wC^\lambda_{vw}$. Let $X_t$ be the set of inactive, unblocked out-neighbors of the frontier $F_t$ (the \emph{exposed} vertices), let $U_v\subseteq F_t$ be the frontier vertices that expose $v$, and let $q_v=1-\prod_{u\in U_v}(1-p(u,v))$ be the probability that $v$ is activated in the coming round. The \emph{price index} of an exposed vertex is
 \begin{equation}\label{eq:index}
 I^\lambda_v\;=\;q_v\Bigl(1+H^\lambda_v-\sum_{u\in U_v}C^\lambda_{vu}\Bigr),
 \end{equation}
@@ -224,7 +246,7 @@ where $v$ ranges over the out-neighbors of $u$.
 \[
 \mathbb E[\text{activations}]+\lambda\,\mathbb E[\text{blocks}]\;\le\;\Phi(\lambda).
 \]
-\item[(c)] If the graph is a forest (after ignoring edge directions) and no two seeds lie in the same tree, equality holds in (b) and no adaptive policy has a smaller expected cost.
+\item[(c)] If the underlying simple undirected graph is a forest and no two seeds lie in the same tree, equality holds in (b) and no adaptive policy has a smaller expected cost.
 \item[(d)] In the situation of (c), every adaptive policy with budget $b$ has expected spread at least $\max_{\lambda\ge0}\{\Phi(\lambda)-\lambda b\}$, with $\Phi(0)=0$.
 \end{enumerate}
 \end{theorem}
@@ -258,7 +280,7 @@ At every moment DEFER holds one \emph{standing policy}, a feasible rule for spen
 \end{algorithmic}
 \end{algorithm}
 
-Spread on a sample is computed by running the policy on that sample round by round. The policy sees only what it would see in reality (which vertices are active), never the unobserved edges of the sample. A standing price policy keeps the capped costs with which it was accepted, so the policy that is executed is the policy that was tested. We solve \eqref{eq:fixedpoint} by at most $30$ sweeps starting from zero and stop when no entry changes by more than $10^{-3}\lambda$; Theorem~\ref{thm:defer-dominates} below does not depend on the accuracy of this solution. Prices at which no vertex can reach the threshold are skipped. We use $\theta=400$ and $\kappa=1$; Section~\ref{sec:exp-sens} varies these choices.
+Spread on a sample is computed by running the policy on that sample round by round. The policy sees only what it would see in reality (which vertices are active), never the unobserved edges of the sample. A standing price policy keeps the capped costs with which it was accepted, so the policy that is executed is the policy that was tested. We solve \eqref{eq:fixedpoint} by sweeps over the arcs starting from zero and stop when no entry changes by more than a factor $10^{-3}$ of its value (at most $1000$ sweeps). The computed costs are therefore a close approximation from below; Theorem~\ref{thm:price} refers to the exact solution, and Theorem~\ref{thm:defer-dominates} below does not depend on the accuracy. Prices at which no vertex can reach the threshold are skipped. We use $\theta=400$ and $\kappa=1$; Section~\ref{sec:exp-sens} varies these choices.
 
 \paragraph{One-shot planner} Any one-shot method can supply $P_0$. In the experiments $\mathcal P$ computes the plans of AdvancedGreedy and GreedyReplace \citep{xie2023,xie2024} and of source-integrated sampling \citep{chen2026sig} and returns the best of the three on common fresh samples. DEFER thus starts from the strongest one-shot plan available, and its guarantee is relative to that plan.
 
@@ -271,7 +293,7 @@ Spread on a sample is computed by running the policy on that sample round by rou
 \up Variant & Definition & Status of its claims \\
 \hline
 \up DEFER & Algorithm~\ref{alg:defer} & finite-sample guarantee (Theorem~\ref{thm:defer-dominates}) \emph{and} unbounded gain over one-shot plans (Theorem~\ref{thm:adaptivity-gap}) \\
-DEFER-P & plan policies only: the challenger is a new AdvancedGreedy plan $\Pi(P')$ (pure deferral) & same finite-sample guarantee; no gain on the star of paths \\
+DEFER-P & plan policies only: from round $1$ on, the challenger is a new AdvancedGreedy plan $\Pi(P')$; if no vertex of the standing plan is left, it is adopted without a test (pure deferral) & same finite-sample guarantee; no gain on the star of paths \\
 DEFER-S & challengers are threshold rules on dominator-tree savings instead of price policies & same finite-sample guarantee; ablation \\
 DEFER-L & DEFER-P plus the local push-down rule of Section~\ref{sec:pushdown} & heuristic, no guarantee; can be worse than the plan it starts from \\
 \down COMMIT & re-plans in every round and blocks the whole plan at once & heuristic, no guarantee \\
@@ -419,7 +441,7 @@ where the sum is over the rounds in which a test is made and the expectation of 
 Theorem~\ref{thm:defer-dominates} holds for the rule as implemented. It makes no assumption that accepted replacements are truly better, and it does not claim that DEFER is never worse than its planner: at finite $\theta$ it can be, by at most the second term of \eqref{eq:regret}, which vanishes at rate $1/\sqrt\theta$. Only as $\theta\to\infty$ does it become the statement $\mathbb E[\sigma(\pi_{\mathrm D})]\le\mathbb E[\FF(P_0)]$. The bound is relative to the planner's own set $P_0$, so a better initial plan gives a better guarantee. Part (b) does not use the margin $\kappa$; a larger margin makes wrong replacements rarer but also delays useful ones, and Section~\ref{sec:exp-sens} reports how often wrong replacements occur and what they cost. The guarantee does \emph{not} cover DEFER-L or COMMIT.
 
 \begin{theorem}[The same policy attains an unbounded gap]\label{thm:adaptivity-gap}
-Consider the star of paths with $\Delta\ge2$ gateways, activation probability $p<1/2$, path length $L\ge1$ and budget $1$. The best one-shot solution saves $p(L+1)$ vertices in expectation. The price policy $\Gamma(1,1)$ waits one round and saves $L\bigl(1-(1-p)^\Delta\bigr)$. If $P_0$ is an optimal one-shot solution, the expected saving of DEFER converges, as $\theta\to\infty$, to at least the larger of the two. Hence the saving of DEFER relative to the best one-shot solution approaches at least
+Consider the star of paths with $\Delta\ge2$ gateways, activation probability $p<1/2$, path length $L\ge1$ and budget $1$. The best one-shot solution saves $p(L+1)$ vertices in expectation. The price policy $\Gamma(1,1)$ waits one round and saves $L\bigl(1-(1-p)^\Delta\bigr)$. If $P_0$ is an optimal one-shot solution, the limit inferior of the expected saving of DEFER as $\theta\to\infty$ is at least the larger of the two. Hence, for large $\theta$, the saving of DEFER relative to the best one-shot solution is at least, up to a vanishing term,
 \begin{equation}\label{eq:gap}
 \frac{L}{L+1}\cdot\frac{1-(1-p)^\Delta}{p},
 \end{equation}
@@ -430,25 +452,25 @@ Theorems~\ref{thm:defer-dominates} and~\ref{thm:adaptivity-gap} therefore apply 
 
 \subsection{When waiting helps, and when a local rule fails}\label{sec:pushdown}
 
-The star of paths isolates one mechanism. The next result adds a larger budget, unequal gateways and a gateway fan-out, and gives conditions under which waiting can or cannot pay. A \emph{gateway instance} has gateways $a_1,\dots,a_\Delta$ exposed to the frontier, activated independently with probabilities $p_1,\dots,p_\Delta$. Behind each gateway are $c$ children, and behind each child a private region that brings the number of vertices lost through that child to $r$ (including the child) once the gateway is active.
+The star of paths isolates one mechanism. The next result adds a larger budget, unequal gateways and a gateway fan-out, and gives conditions under which waiting can or cannot pay. A \emph{gateway instance} has gateways $a_1,\dots,a_\Delta$ exposed to the frontier, activated independently with probabilities $p_1,\dots,p_\Delta$. Behind each gateway are $c$ children, which an active gateway activates with certainty, and behind each child a private region that the cascade then covers with certainty; $r$ is the number of vertices lost through one child, including the child itself. We write $p_{(i)}$ for the $i$-th largest probability.
 
 \begin{proposition}[Structural conditions]\label{prop:structure}
-Let $p_i=p$ for all $i$, let $b\le\Delta$ and let $N\sim\mathrm{Binomial}(\Delta,p)$. Blocking $b$ gateways now saves $b\,p\,(1+cr)$ vertices in expectation; waiting one round and then blocking children of active gateways saves $r\,\mathbb E[\min(cN,b)]$. The ratio of the second to the first is at most
+Let $p_i=p>0$ for all $i$, let $b\le\Delta$ and let $N\sim\mathrm{Binomial}(\Delta,p)$. Blocking $b$ gateways now saves $b\,p\,(1+cr)$ vertices in expectation; waiting one round and then blocking children of active gateways saves $r\,\mathbb E[\min(cN,b)]$. The ratio of the second to the first is at most
 \begin{equation}\label{eq:structure}
 \frac{cr}{1+cr}\,\min\Bigl\{\frac{\Delta}{b},\ \frac{1}{c\,p}\Bigr\}.
 \end{equation}
-Consequently waiting cannot beat immediate blocking if the budget covers all exposed gateways ($b\ge\Delta$) or if the expected number of children to protect per gateway is at least one ($cp\ge1$). With unequal probabilities, blocking the $b$ likeliest gateways saves $(1+cr)\sum_{i\le b}p_{(i)}$, waiting saves at most $r\min\{c\sum_ip_i,\,b\}$, and the same two conclusions hold with $\Delta/b$ replaced by $\sum_ip_i/\sum_{i\le b}p_{(i)}$ and $p$ replaced by the mean of the $b$ largest $p_i$.
+Consequently waiting cannot beat immediate blocking if the budget covers all exposed gateways ($b\ge\Delta$) or if the expected number of children to protect per gateway is at least one ($cp\ge1$). With unequal probabilities, blocking the $b$ likeliest gateways saves $(1+cr)\sum_{i\le b}p_{(i)}$, waiting saves at most $r\min\{c\sum_ip_i,\,b\}$, and the same two conclusions hold with $\Delta/b$ replaced by $\sum_ip_i/\sum_{i\le b}p_{(i)}$ and $p$ replaced by the mean of the $b$ largest $p_i$. If $b>\Delta$, blocking all gateways saves everything that is behind them, and waiting cannot save more.
 \end{proposition}
 
-Four structural quantities therefore decide whether deferral can pay: the number of simultaneously exposed alternatives relative to the budget ($\Delta/b$, large is good), the activation probability of each (small is good), the fan-out of the \emph{gateways themselves} (small is good), and the length of the process behind them ($r$, large is good; for $c=1$ and $r=1$ the factor $cr/(1+cr)$ is only $1/2$). Fan-out thus enters twice with opposite signs. A frontier that touches many alternatives favors waiting; a gateway that itself has many children, a hub, favors blocking it now, since reacting after it is active would require blocking all of its children. This is why a low-degree lattice can benefit more than a hub-dominated graph, and Section~\ref{sec:exp-regime} tests the prediction.
+Four structural quantities therefore decide whether deferral can pay: the number of simultaneously exposed alternatives relative to the budget ($\Delta/b$, large is good), the activation probability of each (small is good), the demand that an activated gateway creates (its fan-out $c$), and the length of the process behind them ($r$, large is good; for $c=1$ and $r=1$ the factor $cr/(1+cr)$ is only $1/2$). The effect of fan-out is not monotone. While the expected number of exposed children $c\Delta p$ is well below the budget, a larger $c$ only makes the region behind a gateway larger, and waiting gains slightly. Once $c\Delta p$ is comparable to $b$, the children compete for the budget and the advantage falls like $1/(cp)$. For $\Delta=100$, $b=10$, $p=0.01$ and $r=10$, the exact ratio is $9.1$, $9.5$, $9.5$ and $6.6$ for $c=1$, $2$, $3$ and $9$. A frontier that touches many alternatives thus favors waiting; a likely gateway with many children, a hub, favors blocking it now, since reacting after it is active would require blocking all of its children. This is why a low-degree lattice can benefit more than a hub-dominated graph, and Section~\ref{sec:exp-regime} tests the prediction.
 
-\paragraph{A local rule and why it fails} A simpler way to defer is to decide vertex by vertex. DEFER-L prices a unit of budget at $\lambda_t$, the smallest marginal saving in the current greedy plan, and blocks an exposed planned vertex $v$ with $c_v$ inactive out-neighbors only if $q_v(c_v+1/\lambda_t)\ge1$; otherwise it waits.
+\paragraph{A local rule and why it fails} A simpler way to defer is to decide vertex by vertex. DEFER-L prices a unit of budget at $\lambda_t$, the marginal saving of the last pick of the current greedy plan (the rule is switched off if greedy picks fewer than $b_t$ vertices), and blocks an exposed planned vertex $v$ with $c_v$ inactive out-neighbors only if $q_v(c_v+1/\lambda_t)\ge1$; otherwise it waits.
 
 \begin{lemma}[Local optimality of push-down]\label{lem:pushdown}
 Consider one exposed vertex $v$ whose $c_v$ children are exposed only through $v$ and jointly protect everything that $v$ protects except $v$ itself, and value a budget unit at $\lambda$ vertices. Waiting and blocking the children if and only if $v$ activates has a smaller expected loss (vertices lost plus $\lambda$ times budget spent) than blocking $v$ now if and only if $q_v(c_v+1/\lambda)<1$.
 \end{lemma}
 
-The greedy plan for budget $b_t-1$ is the plan for $b_t$ without its last pick, so the smallest marginal saving is exactly the sampled saving that greedy planning loses when one unit is taken away. It is a sensible price for \emph{one} unit. It is the wrong price when several deferred vertices call on the same units.
+The greedy plan for budget $b_t-1$ is the plan for $b_t$ without its last pick, so the marginal saving of the last pick is exactly the sampled saving that greedy planning loses when one unit is taken away. (It need not be the smallest marginal saving, because the objective is not supermodular.) It is a sensible price for \emph{one} unit. It is the wrong price when several deferred vertices call on the same units.
 
 \begin{remark}[Failure under budget contention]\label{rem:pushdown-counterexample}
 On the star of paths with $\Delta=2$, $p=0.4$, $L=1$, $b=1$ the rule compares $0.4(1+1/0.8)=0.9$ with $1$ and waits. Both gateways activate with probability $0.16$, and then one unit must protect two paths. The expected spread is $0.96$, against $0.8$ for the plan that DEFER-L started from. In terms of Proposition~\ref{prop:structure}, the rule ignores that the demand for budget, $cN$, can exceed the supply $b$.
@@ -459,14 +481,14 @@ Price policies repair this in three ways. The price is propagated through the ne
 \subsection{Computational complexity}\label{sec:complexity}
 
 \begin{theorem}[Time and memory]\label{thm:defer-complexity}
-For round $t$ let $e_t$ be the mean number of edges examined per sample (all out-edges of the vertices reached), $x_t$ the largest mean number of vertices per sample that reach the threshold of a candidate policy, $|\Lambda|\le\log_2(16n)$ the number of prices and $K$ the maximum number of sweeps for \eqref{eq:fixedpoint}. Round $t$ of DEFER draws $2\theta$ samples and takes expected time
+For round $t$ and over all policies evaluated in it, including the standing one, let $e_t$ be the largest mean number of edges examined per sample (all out-edges of the vertices reached), $x_t$ the largest mean number of vertices per sample that a policy considers for blocking, $|\Lambda|\le\log_2(16n)$ the number of prices and $K$ the maximum number of sweeps for \eqref{eq:fixedpoint}. Round $t$ of DEFER draws $2\theta$ samples and takes expected time
 \[
 O\Bigl(\underbrace{|\Lambda|\,K\,(n+m)}_{\text{capped costs}}\;+\;\underbrace{|\Lambda|\,\theta\,(e_t+b_tx_t)}_{\text{candidate policies}}\;+\;\underbrace{\theta\,(e_t+b_tx_t)}_{\text{held-out test}}\Bigr).
 \]
-A run with $T$ rounds costs the initial plan plus the sum of these terms and uses $2\theta T$ samples in addition to those of the planner. The working memory of the adaptive part is $O(n+m)$, independent of the sample size, the budget and the number of rounds.
+A run with $T$ rounds costs the initial plan plus the sum of these terms and uses $2\theta T$ samples in addition to those of the planner. The working memory of the adaptive part is $O(n+m+\theta)$, independent of the budget and the number of rounds.
 \end{theorem}
 
-The cost of the initial plan depends on the planner. AdvancedGreedy with $\theta_0$ samples takes $O(\theta_0[e_0+(1+\rho_0)D(\ell_0)]+n+n_0'b)$ time and $O(n+m+\theta_0\ell_0)$ memory, where $\ell_0\le e_0$ is the mean number of live edges per sample, $D(\ell)$ the time to compute a dominator tree on $\ell$ edges, $\rho_0\le b$ the mean number of picks that are reached in a given sample and $n_0'$ the number of vertices reached in at least one sample. With the Lengauer--Tarjan algorithm $D(\ell)=O(\ell\,\alpha(\ell))$ \citep{lengauer1979}; our implementation uses a simpler iterative algorithm that is quadratic in the worst case and close to linear on the sampled subgraphs. Held-out and selection samples are regenerated from a random key when needed and are never stored. The cost of adapting grows linearly with the number of rounds and the sample size, so it is not a constant factor on top of the one-shot plan. Section~\ref{sec:exp-cost} reports measured time and memory.
+The cost of the initial plan depends on the planner. The running time of AdvancedGreedy with $\theta_0$ samples is of the order $\theta_0[e_0+(1+\rho_0)D(\ell_0)]+n+n_0'b$, and it needs $O(n+m+\theta_0\ell_0)$ memory, where $\ell_0\le e_0$ is the mean number of live edges per sample, $D(\ell)$ the time to compute a dominator tree on $\ell$ edges, $\rho_0\le b$ the mean number of picks that are reached in a given sample and $n_0'$ the number of vertices reached in at least one sample. With the Lengauer--Tarjan algorithm $D(\ell)=O(\ell\,\alpha(\ell))$ \citep{lengauer1979}; our implementation uses a simpler iterative algorithm that is quadratic in the worst case and close to linear on the sampled subgraphs. Held-out and selection samples are regenerated from a random key when needed; only the spread of each sample is stored. The cost of adapting grows linearly with the number of rounds and the sample size, so it is not a constant factor on top of the one-shot plan. Section~\ref{sec:exp-cost} reports measured time and memory.
 
 \section{Experiments}\label{sec:experiments}
 
@@ -491,7 +513,7 @@ The experiments answer six questions. How close is DEFER to the best possible ad
 
 \paragraph{Replication and statistics} An instance is a seed set together with the plans computed for it. Each cell (network and probability model) of the main benchmark has $60$ independent seed sets of ten uniformly drawn vertices, and each seed set has two independent cascades, on which all policies are run. Cascades that share a seed set are not independent replications, so the \emph{seed set is the unit of analysis}: spreads are first averaged over the cascades of a seed set. We report the mean paired difference in spread as a percentage of the mean spread without blocking (percentage points, pp) with a $95\%$ bootstrap interval that resamples seed sets, the standardized paired effect $d_z$ (mean difference divided by its standard deviation), and a two-sided sign-flip permutation test of the studentized mean with $50{,}000$ permutations. For results pooled over networks and budgets, the three budgets of a seed set are first averaged, so that a seed set again contributes one number, and resampling is done within networks. Within each family of comparisons $p$-values are adjusted by Holm's method, which controls the probability of any false positive; we also count discoveries at a false discovery rate of $5\%$ (Benjamini--Hochberg). ``Significant'' always refers to the Holm-adjusted value at the $5\%$ level.
 
-\paragraph{Status of the analyses} The algorithm, its settings, the networks, probability models, budgets, numbers of replications and the primary analysis were fixed before the runs reported here, after pilot studies with different random seeds whose data are not used. The primary analysis compares DEFER with SIG, with BEST-1 and with the better of the $k$-R and $\alpha$-T policies on the empirical networks, pooled over networks and budgets within each of the five probability models. Comparisons in single cells are secondary, and the analysis of structure in Section~\ref{sec:exp-regime} is exploratory.
+\paragraph{Status of the analyses} The algorithm, its settings, the networks, probability models, budgets, numbers of replications and the primary analysis were fixed before the runs reported here, after pilot studies on some of these networks with different random seeds. Pilot data are not used in any result. The pilots include a complete run of an earlier version of the algorithm, now called DEFER-L (Table~\ref{tab:variants}), whose gains over the strongest one-shot plans were small and which the price policies replaced. The primary analysis compares DEFER with SIG, with BEST-1 and with the better of the $k$-R and $\alpha$-T policies on the empirical networks, pooled over networks and budgets within each of the five probability models. Comparisons in single cells are secondary, and the analysis of structure in Section~\ref{sec:exp-regime} is exploratory.
 
 STUB
 
@@ -559,7 +581,7 @@ because $\Gamma(\lambda,\lambda)$ blocks exactly the vertices with $I_v\ge\lambd
 \]
 Summing over $v$ gives $\Psi$. At time $0$ we have $\Psi=\Phi(\lambda)$: arcs into seeds carry no cost, so the sum over $w\ne u$ in the summand for a seed $u$ equals $H_v$.
 
-\emph{(c)} In a forest with at most one seed per tree, every vertex $v$ can be reached only through its parent $u$ on the path from the seed, so $U_v=\{u\}$ whenever $v$ is exposed, and the attempts on different children concern disjoint subtrees that evolve independently. The minimal expected cost decomposes accordingly: let $C^*_{uv}$ be the minimal expected cost caused through $v$ once $u$ is active. By Lemma~\ref{lem:defer-free} blocking a vertex before it is exposed has no advantage, and blocking inside the subtree of $v$ before $v$ is exposed is likewise dominated by waiting. When $v$ is exposed, the choice is to block it at cost $\lambda$ or to let the attempt happen at expected cost $p(u,v)(1+\sum_wC^*_{vw})$ over the children $w$ of $v$. Hence $C^*$ satisfies \eqref{eq:fixedpoint} on the arcs that point away from the seed; these equations involve no other arcs and are solved from the leaves upwards, so $C^*=C^\lambda$ on them, the minimal total cost is $\Phi(\lambda)$, and $\Gamma(\lambda,\lambda)$ makes the minimizing choice everywhere.
+\emph{(c)} In a forest with at most one seed per tree, every vertex $v$ can be reached only through its parent $u$ on the path from the seed, so $U_v=\{u\}$ whenever $v$ is exposed, and the attempts on different children concern disjoint subtrees that evolve independently. The minimal expected cost decomposes accordingly: let $C^*_{uv}$ be the minimal expected cost caused through $v$ once $u$ is active. Blocking a vertex before it is exposed has no advantage, for any adaptive policy: postpone each of its blocks until the vertex is exposed, and drop the block if this never happens. The activations are the same on every realization, so the original decisions can still be reconstructed, and no more blocks are used. Observations from other subtrees are independent of the subtree of $v$ and cannot improve decisions in it. When $v$ is exposed, the choice is to block it at cost $\lambda$ or to let the attempt happen at expected cost $p(u,v)(1+\sum_wC^*_{vw})$ over the children $w$ of $v$. Hence $C^*$ satisfies \eqref{eq:fixedpoint} on the arcs that point away from the seed; these equations involve no other arcs and are solved from the leaves upwards, so $C^*=C^\lambda$ on them, the minimal total cost is $\Phi(\lambda)$, and $\Gamma(\lambda,\lambda)$ makes the minimizing choice everywhere.
 
 \emph{(d)} A policy $\pi$ with budget $b$ makes at most $b$ blocks, so by (c) $\mathbb E[\sigma(\pi)]\ge\mathbb E[\sigma(\pi)]+\lambda(\mathbb E[\text{blocks}]-b)\ge\Phi(\lambda)-\lambda b$ for every $\lambda>0$, and the bound is trivially valid at $\lambda=0$.
 \end{proof}
@@ -567,7 +589,7 @@ Summing over $v$ gives $\Psi$. At time $0$ we have $\Psi=\Phi(\lambda)$: arcs in
 \begin{proof}[Proof of Lemma~\ref{lem:defer-free}]
 Fix the realization. A vertex can activate only in a round in which it is exposed to the current frontier. $\Pi(P)$ blocks $v\in P$ in the first round in which $v$ is exposed and before its trial, so $v$ never activates, as when $P$ is blocked at time $0$. A vertex outside $P$ faces, at each of its trials, the same set of active neighbors under both policies, by induction over the rounds. Hence the final active sets coincide, and vertices of $P$ that are never exposed are never blocked.
 
-With a delay of $\ell$ rounds, let $D_t(v)$ be the hop distance from $F_t$ to $v$ through vertices that are inactive and not effectively blocked. A path of length $k$ from $F_{t+1}$ to $v$ extends to a path of length at most $k+1$ from $F_t$, so $D_t(v)$ decreases by at most one per round. If $D_0(v)\le\ell+1$, both policies order $v$ at time $0$. Otherwise the lazy policy orders $v$ in the first round $t\ge1$ with $D_t(v)=\ell+1$. The earliest trial of $v$ is then in round $t+\ell$, and the block is effective from the start of that round, so $v$ never activates. Under the reference policy the block of $v$ is effective from round $\ell$ and $D_0(v)>\ell+1$, so $v$ never activates either. The induction above applies unchanged.
+With a delay of $\ell$ rounds, a block ordered in round $t$ is effective for the attempts of round $t+\ell+1$ and later; the attempts of $F_t$ are those of round $t+1$. Let $D_t(v)$ be the hop distance from $F_t$ to $v$ through vertices that are inactive and not effectively blocked. A path of length $k$ from $F_{t+1}$ to $v$ extends to a path of length at most $k+1$ from $F_t$, so $D_t(v)$ decreases by at most one per round. If $D_0(v)\le\ell+1$, both policies order $v$ at time $0$. Otherwise the lazy policy orders $v$ in the first round $t\ge1$ with $D_t(v)=\ell+1$. The earliest attempt on $v$ is then in round $t+\ell+1$, and the block is effective from the start of that round, so $v$ never activates. Under the reference policy the block of $v$ is effective from round $\ell+1$ and $D_0(v)>\ell+1$, so $v$ never activates either. The induction above applies unchanged.
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:defer-dominates}]
@@ -593,13 +615,13 @@ Blocking $a_i$, or any vertex on its path, at time $0$ saves at most $L+1$ verti
 
 \emph{$\Gamma(1,1)$ is the waiting policy.} At $\lambda=1$ every arc $(v,w)$ of a path has $p=1$ and hence $C^1_{vw}=\min\{1,1+\cdots\}=1$. In round $0$ a gateway has index $p(1+1)=2p<1$ and is not blocked. In round $1$ the first path vertex of an active gateway has $q=1$ and index at least $1$, so one such vertex is blocked if there is any.
 
-\emph{DEFER attains the larger value.} By Theorem~\ref{thm:defer-dominates} the expected saving of DEFER is at least $p(L+1)$ minus a term that vanishes as $\theta\to\infty$. Suppose waiting is strictly better. The price $1$ belongs to $\Lambda$, so $\Gamma(1,1)$ is among the finitely many candidates of line~\ref{alg:challenger}, which do not depend on the samples. By the law of large numbers the challenger chosen on the selection samples has, with probability tending to one, a true value at least as good as waiting, hence strictly better than the standing plan; $\bar d$ converges to a positive number while the margin $\kappa\,\widehat{\mathrm{sd}}(d)/\sqrt\theta$ tends to zero, so the challenger is accepted with probability tending to one. From then on Theorem~\ref{thm:defer-dominates}, applied from round $1$, bounds the further loss by $\frac1{2\sqrt\theta}\mathbb E\sum_{t\ge1}\sigma_t$, which tends to zero because there are at most $L+1$ rounds and $\sigma_t\le\Delta(L+1)$.
+\emph{DEFER attains the larger value.} By Theorem~\ref{thm:defer-dominates} the expected saving of DEFER is at least $p(L+1)$ minus a term that vanishes as $\theta\to\infty$. Suppose waiting is strictly better. The price $1$ belongs to $\Lambda$, so $\Gamma(1,1)$ is among the finitely many candidates of line~\ref{alg:challenger}, which do not depend on the samples. By the law of large numbers the challenger chosen on the selection samples has, with probability tending to one, a true value at least as good as waiting, hence strictly better than the standing plan; $\bar d$ converges to a positive number while the margin $\kappa\,\widehat{\mathrm{sd}}(d)/\sqrt\theta$ tends to zero, so the challenger is accepted with probability tending to one. If the two values are equal, the first bound already suffices. From then on Theorem~\ref{thm:defer-dominates}, applied from round $1$, bounds the further loss by $\frac1{2\sqrt\theta}\mathbb E\sum_{t\ge1}\sigma_t$, which tends to zero because there are at most $L+1$ rounds and $\sigma_t\le\Delta(L+1)$.
 
 \emph{Ratios.} The saving ratio is \eqref{eq:gap}; $1-(1-p)^\Delta=\Delta p+O(p^2)$ gives the limit $\Delta$. For the spreads, the one-shot plan leaves $(\Delta-1)p(L+1)$ and waiting leaves $\mathbb E[k+L(k-1)^+]=\Delta p+L\,(\Delta p-1+(1-p)^\Delta)$, using $\mathbb E[(k-1)^+]=\mathbb E[k]-\Pr[k\ge1]$. Their ratio tends to $\frac{(\Delta-1)p}{\Delta p-1+(1-p)^\Delta}$ as $L\to\infty$, and the denominator is $\binom\Delta2p^2+O(p^3)$, which gives $2/(\Delta p)$ as $p\to0$. The order of the limits matters: for fixed $L$ the ratio tends to $(\Delta-1)(L+1)/\Delta$ as $p\to0$.
 \end{proof}
 
 \begin{proof}[Proof of Proposition~\ref{prop:structure}]
-Blocking gateway $a_i$ saves $1+cr$ vertices if it would have been activated, so $b$ gateways save $b\,p\,(1+cr)$. After waiting, $cN$ children are exposed with certainty of loss, each block saves $r$, and $\min(cN,b)$ can be blocked. Since $x\mapsto\min(cx,b)$ is concave, $\mathbb E[\min(cN,b)]\le\min\{c\Delta p,b\}$. Dividing $r\min\{c\Delta p,b\}$ by $b\,p\,(1+cr)$ gives \eqref{eq:structure}. If $b\ge\Delta$, or if $cp\ge1$, the minimum is at most one and the ratio is below one. For unequal probabilities replace $\Delta p$ by $\mathbb E[N]=\sum_ip_i$ and $bp$ by $\sum_{i\le b}p_{(i)}$.
+Blocking gateway $a_i$ saves $1+cr$ vertices if it would have been activated, so $b$ gateways save $b\,p\,(1+cr)$. After waiting, $cN$ children are exposed with certainty of loss, each block saves $r$, and $\min(cN,b)$ can be blocked. Since $x\mapsto\min(cx,b)$ is concave, $\mathbb E[\min(cN,b)]\le\min\{c\Delta p,b\}$. Dividing $r\min\{c\Delta p,b\}$ by $b\,p\,(1+cr)$ gives \eqref{eq:structure}. If $b=\Delta$, or if $cp\ge1$, the minimum is at most one and the ratio is below one. For $b>\Delta$, blocking all gateways saves $\Delta p(1+cr)$, all that can be lost behind the frontier. For unequal probabilities replace $\Delta p$ by $\mathbb E[N]=\sum_ip_i$ and $bp$ by $\sum_{i\le b}p_{(i)}$.
 \end{proof}
 
 \begin{proof}[Proof of Lemma~\ref{lem:pushdown}]
@@ -607,7 +629,7 @@ Blocking $v$ now costs one unit, valued at $\lambda$, and loses nothing. Waiting
 \end{proof}
 
 \begin{proof}[Proof of Theorem~\ref{thm:defer-complexity}]
-One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are maintained, since the sum over $w\neq u$ is $H_v-C_{vu}$; the reverse arc of each arc is stored. Evaluating a policy on a sample is a graph search from $F_t$ that examines every out-edge of every reached vertex a constant number of times, plus one scan of the vertices that reach the threshold for each block. Two candidates per price are evaluated on the selection samples and two policies on the held-out samples; resetting work arrays costs $O(n)$ per evaluated policy. Edge outcomes are a deterministic function of a random key, the sample index and the edge, so a sample is regenerated instead of stored, and only the capped costs of the current, the best and the standing price policy are kept, which takes $O(n+m)$ memory.
+One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are maintained, since the sum over $w\neq u$ is $H_v-C_{vu}$; the reverse arc of each arc is stored. Evaluating a policy on a sample is a graph search from $F_t$ that examines every out-edge of every reached vertex a constant number of times, plus one scan of the vertices that reach the threshold for each block. Two candidates per price are evaluated on the selection samples and two policies on the held-out samples; resetting work arrays costs $O(n)$ per evaluated policy. Edge outcomes are a deterministic function of a random key, the sample index and the edge, so a sample is regenerated instead of stored, and only the capped costs of the current, the best and the standing price policy are kept, which takes $O(n+m)$ memory; the spreads of the $\theta$ held-out samples add $O(\theta)$.
 \end{proof}
 
 STUB
@@ -615,10 +637,22 @@ STUB
 \begin{thebibliography}{99}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
-\bibitem[{Shi et~al.(2019)}]{shi2019}
-Shi Q, Wang C, Ye D, Chen J, Feng Y, Chen C. Adaptive influence blocking: Minimizing the negative spread by observation-based policies. In: Proceedings of the 35th IEEE International Conference on Data Engineering (ICDE); 2019, p. 1502-13. \url{https://doi.org/10.1109/ICDE.2019.00135}.
+\bibitem[{Vosoughi et~al.(2018)Vosoughi, Roy, and Aral}]{vosoughi2018}
+Vosoughi S, Roy D, Aral S. The spread of true and false news online. Science 2018;359(6380):1146-51. \url{https://doi.org/10.1126/science.aap9559}.
+\bibitem[{Lazer et~al.(2018)Lazer, Baum, Benkler, Berinsky, Greenhill, Menczer, Metzger, Nyhan, Pennycook, Rothschild, Schudson, Sloman, Sunstein, Thorson, Watts, and Zittrain}]{lazer2018}
+Lazer DMJ, Baum MA, Benkler Y, Berinsky AJ, Greenhill KM, Menczer F, et al. The science of fake news. Science 2018;359(6380):1094-6. \url{https://doi.org/10.1126/science.aao2998}.
+\bibitem[{Xie et~al.(2023)Xie, Zhang, Wang, Lin, and Zhang}]{xie2023}
+Xie J, Zhang F, Wang K, Lin X, Zhang W. Minimizing the influence of misinformation via vertex blocking. In: Proceedings of the 39th IEEE International Conference on Data Engineering (ICDE); 2023, p. 3096-108. \url{https://doi.org/10.1109/ICDE55515.2023.00066}.
+\bibitem[{Xie et~al.(2025)Xie, Zhang, Wang, Liu, Lin, and Zhang}]{xie2024}
+Xie J, Zhang F, Wang K, Liu J, Lin X, Zhang W. Influence minimization via blocking strategies. INFORMS J Comput 2025;37(6):1587-604. \url{https://doi.org/10.1287/ijoc.2024.0591}.
 \bibitem[{Kempe et~al.(2003)Kempe, Kleinberg, and Tardos}]{kempe2003}
 Kempe D, Kleinberg J, Tardos É. Maximizing the spread of influence through a social network. In: Proceedings of the 9th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD); 2003, p. 137-46. \url{https://doi.org/10.1145/956750.956769}.
+\bibitem[{Wang et~al.(2024)Wang, Wu, Wang, Zhang, Qin, Zhang, and Lin}]{wang2024sandwich}
+Wang J, Wu Y, Wang X, Zhang Y, Qin L, Zhang W, et al. Efficient influence minimization via node blocking. Proc VLDB Endow 2024;17(10):2501-13. \url{https://doi.org/10.14778/3675034.3675042}.
+\bibitem[{Chen and Wang(2026)}]{chen2026sig}
+Chen J, Wang J. Efficient influence minimization via source-integrated sampling. arXiv 2611.15949; 2026. \url{https://doi.org/10.48550/arXiv.2611.15949}.
+\bibitem[{Shi et~al.(2019)}]{shi2019}
+Shi Q, Wang C, Ye D, Chen J, Feng Y, Chen C. Adaptive influence blocking: Minimizing the negative spread by observation-based policies. In: Proceedings of the 35th IEEE International Conference on Data Engineering (ICDE); 2019, p. 1502-13. \url{https://doi.org/10.1109/ICDE.2019.00135}.
 \bibitem[{Leskovec et~al.(2007b)}]{leskovec2007b}
 Leskovec J, Krause A, Guestrin C, Faloutsos C, VanBriesen J, Glance N. Cost-effective outbreak detection in networks. In: Proceedings of the 13th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining; 2007, p. 420-9. \url{https://doi.org/10.1145/1281192.1281239}.
 \bibitem[{Borgs et~al.(2014)}]{borgs2014}
@@ -647,16 +681,8 @@ Yuan J, Tang SJ. No time to observe: Adaptive influence maximization with partia
 Asadpour A, Nazerzadeh H. Maximizing stochastic monotone submodular functions. Manag Sci 2016;62(8):2374-91. \url{https://doi.org/10.1287/mnsc.2015.2254}.
 \bibitem[{Dean et~al.(2008)Dean, Goemans, and Vondr\'ak}]{deangoemansvondrak2008}
 Dean BC, Goemans MX, Vondrák J. Approximating the stochastic knapsack problem: The benefit of adaptivity. Math Oper Res 2008;33(4):945-64. \url{https://doi.org/10.1287/moor.1080.0330}.
-\bibitem[{Xie et~al.(2023)Xie, Zhang, Wang, Lin, and Zhang}]{xie2023}
-Xie J, Zhang F, Wang K, Lin X, Zhang W. Minimizing the influence of misinformation via vertex blocking. In: Proceedings of the 39th IEEE International Conference on Data Engineering (ICDE); 2023, p. 3096-108. \url{https://doi.org/10.1109/ICDE55515.2023.00066}.
-\bibitem[{Xie et~al.(2025)Xie, Zhang, Wang, Liu, Lin, and Zhang}]{xie2024}
-Xie J, Zhang F, Wang K, Liu J, Lin X, Zhang W. Influence minimization via blocking strategies. INFORMS J Comput 2025;37(6):1587-604. \url{https://doi.org/10.1287/ijoc.2024.0591}.
-\bibitem[{Wang et~al.(2024)Wang, Wu, Wang, Zhang, Qin, Zhang, and Lin}]{wang2024sandwich}
-Wang J, Wu Y, Wang X, Zhang Y, Qin L, Zhang W, et al. Efficient influence minimization via node blocking. Proc VLDB Endow 2024;17(10):2501-13. \url{https://doi.org/10.14778/3675034.3675042}.
 \bibitem[{Xiang et~al.(2024)Xiang, Wang, Wu, Wang, Chen, and Zhang}]{xiang2024}
 Xiang F, Wang J, Wu Y, Wang X, Chen C, Zhang Y. Rumor blocking with pertinence set in large graphs. World Wide Web 2024;27(1):6.
-\bibitem[{Chen and Wang(2026)}]{chen2026sig}
-Chen J, Wang J. Efficient influence minimization via source-integrated sampling. arXiv 2611.15949; 2026. \url{https://doi.org/10.48550/arXiv.2611.15949}.
 \bibitem[{Tanınmış et~al.(2019)Tanınmış, Aras, Altınel, and Güney}]{taninmis2019}
 Tanınmış K, Aras N, Altınel İK, Güney E. Minimizing the misinformation spread in social networks. IISE Trans 2019;52(8):850-63. \url{https://doi.org/10.1080/24725854.2019.1680909}.
 \bibitem[{Ghoshal et~al.(2025)Ghoshal, Das, Das, and Dhar}]{ghoshal2025}
@@ -725,10 +751,6 @@ Whittle P. Restless bandits: Activity allocation in a changing world. J Appl Pro
 Watts DJ, Strogatz SH. Collective dynamics of `small-world' networks. Nature 1998;393:440-2.
 \bibitem[{Leskovec et~al.(2007a)}]{leskovec2007}
 Leskovec J, Kleinberg J, Faloutsos C. Graph evolution: Densification and shrinking diameters. ACM Trans Knowl Discov Data 2007;1(1):2.
-\bibitem[{Vosoughi et~al.(2018)Vosoughi, Roy, and Aral}]{vosoughi2018}
-Vosoughi S, Roy D, Aral S. The spread of true and false news online. Science 2018;359(6380):1146-51. \url{https://doi.org/10.1126/science.aap9559}.
-\bibitem[{Lazer et~al.(2018)Lazer, Baum, Benkler, Berinsky, Greenhill, Menczer, Metzger, Nyhan, Pennycook, Rothschild, Schudson, Sloman, Sunstein, Thorson, Watts, and Zittrain}]{lazer2018}
-Lazer DMJ, Baum MA, Benkler Y, Berinsky AJ, Greenhill KM, Menczer F, et al. The science of fake news. Science 2018;359(6380):1094-6. \url{https://doi.org/10.1126/science.aao2998}.
 \bibitem[{Li et~al.(2021)Li, Chen, Collignon, and Ivanov}]{li2021}
 Li Y, Chen K, Collignon S, Ivanov D. Ripple effect in the supply chain network: Forward and backward disruption propagation, network health and firm vulnerability. Eur J Oper Res 2021;291(3):1117-31. \url{https://doi.org/10.1016/j.ejor.2020.09.053}.
 \bibitem[{Dolgui and Ivanov(2021)}]{dolgui2021}
