@@ -37,10 +37,10 @@ def contrast(a, b, seed=0):
         p = (cnt + 1) / (FLIPS + 1)
     ix = rng.integers(0, n, (BOOT, n))
     ma, mb = a[ix].mean(1), b[ix].mean(1)
-    rel = 1 - ma / np.maximum(mb, 1e-9)
+    rel = 1 - ma / np.where(mb > 0, mb, np.nan)
     diff = mb - ma
     return dict(n=n, mean_a=a.mean(), mean_b=b.mean(), diff=d.mean(), diff_lo=np.quantile(diff, 0.025), diff_hi=np.quantile(diff, 0.975),
-                rel=1 - a.mean() / max(b.mean(), 1e-9), lo=np.quantile(rel, 0.025), hi=np.quantile(rel, 0.975), dz=d.mean() / sd if sd > 1e-12 else 0.0, p=p)
+                rel=1 - a.mean() / b.mean() if b.mean() > 0 else np.nan, lo=np.nanquantile(rel, 0.025) if b.mean() > 0 else np.nan, hi=np.nanquantile(rel, 0.975) if b.mean() > 0 else np.nan, dz=d.mean() / sd if sd > 1e-12 else 0.0, p=p)
 
 
 def holm(p):
