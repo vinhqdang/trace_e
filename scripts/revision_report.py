@@ -228,7 +228,7 @@ def part_main():
                         a.plot([100 * z.pp_lo, 100 * z.pp_hi], [y, y], color=col, lw=1.2, zorder=2)
                         a.plot(100 * z.pp, y, mk, ms=4, mfc=col if z.holm < .05 else "white", mec=col, mew=1, zorder=3)
             a.axvline(0, color=INK2, lw=.7)
-            a.set_title(f"vs {'SIG' if B == 'sig' else 'best one-shot plan'}: {lab_}", fontsize=8)
+            a.set_title(f"vs {'SIG' if B == 'sig' else 'BEST-1'}: {lab_}", fontsize=8)
             a.grid(axis="x"); a.set_axisbelow(True)
             a.set_yticks([-i for i in range(len(nets))], [NET[x] for x in nets]); a.tick_params(length=0)
     f.supxlabel("Additional spread prevented by DEFER (percentage points)", fontsize=8.5, color=INK2, y=0.0)

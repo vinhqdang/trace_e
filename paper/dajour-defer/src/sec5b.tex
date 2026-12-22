@@ -1,1 +1,59 @@
-STUB
+\subsection{Instances with a known optimum or a lower bound}\label{sec:exp-sop}
+
+\paragraph{Stars of paths under budget contention} We take the star of Section~\ref{sec:defer-example} with $\Delta\in\{2,4,8,16\}$ gateways, $p\in\{0.05,0.1,0.2,0.4\}$, path length $L\in\{1,5,30\}$ and budgets $b\in\{1,2,4,8\}$ with $b\le\Delta$, which gives $156$ instances. The optimal adaptive policy blocks some number $k$ of gateways at once and answers active gateways with the remaining $b-k$ units, so its value is known in closed form. Each policy is run on $1000$ cascades per instance, starting from the optimal one-shot plan. A policy is counted as better or worse than the one-shot optimum if the difference exceeds three standard errors.
+
+DEFER saves less than the one-shot optimum in none of the $156$ instances and more in $101$, by a factor of up to $11$ (Figure~\ref{fig:star}, Table~\ref{tab:star}). Its median saving equals that of the optimal adaptive policy. For $L\ge5$ it is always within $6\%$ of the optimum. The largest shortfall, $31\%$, occurs for $L=1$, where the whole saving is a fraction of a vertex and part of the optimal value comes from blocking some gateways early, which no price policy with a single threshold does. The local rule DEFER-L finds the same gains, but it is worse than the one-shot optimum in $39$ of the $52$ instances in which waiting does not pay and loses up to $56\%$ of its saving. In $36$ of these the budget covers all gateways, so that blocking them at once saves everything, and in the other three several deferred targets need the same units (Remark~\ref{rem:pushdown-counterexample}). DEFER-P equals the one-shot plan up to sampling noise, as the theory predicts. The $k$-R policy with one block per round is better than the one-shot optimum in $56$ instances and worse in $43$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_star.pdf}
+\caption{Savings on the stars of paths with $L\ge5$, relative to the best one-shot plan (logarithmic axes). On the diagonal a policy is optimal; below the horizontal line it is worse than the one-shot plan. The local push-down rule falls below the line when the budget covers all gateways.}\label{fig:star}
+\end{figure}
+
+@@TREES@@
+
+\subsection{Main comparison on empirical networks}\label{sec:defer-experiments}
+
+\paragraph{Primary analysis} Table~\ref{tab:main-pooled} and Figure~\ref{fig:main-pooled} give the pre-specified comparison, $600$ seed sets per probability model. In the three models with large cascades DEFER prevents significantly more spread than each of the three reference methods. Compared with SIG, the most recent one-shot method, it prevents an additional $3.6$, $6.1$ and $11.6$ pp of the spread that occurs without blocking. Compared with the better of the two policies of \citet{shi2019}, chosen in hindsight for every network and budget, the gain is $2.8$, $5.6$ and $3.5$ pp. Compared with BEST-1, the plan from which DEFER starts, it is $1.4$, $1.9$ and $2.7$ pp. Since most of the spread is prevented by every reasonable method, the part that remains is more telling: DEFER leaves $14$--$57\%$ less spread than SIG, $12$--$29\%$ less than the policies of \citet{shi2019} and $6$--$24\%$ less than BEST-1. The gain over BEST-1 is the value of adapting, and it is largest when probabilities are heterogeneous.
+
+For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and than the adaptive policies, but not better than BEST-1. In the weighted cascade model no primary comparison is significant and all intervals are within about three points of zero. When cascades are small, the choice between a good one-shot plan and an adaptive policy does not matter. In no model is DEFER worse than a reference method.
+
+\begin{table}[t]
+\centering
+\caption{Additional spread prevented by DEFER in percentage points of the spread without blocking, pooled over ten networks and three budgets, with $95\%$ intervals. The first three rows are the primary analysis (Holm correction over its $15$ tests), the next five the secondary one (Holm over $25$ tests). $^{*}$, $^{**}$, $^{***}$: adjusted $p<0.05$, $0.01$, $0.001$. The last block compares the mean remaining spread.}\label{tab:main-pooled}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/main_pooled}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_main_pooled.pdf}
+\caption{Primary comparisons (blue) and three secondary ones (gray), pooled over networks and budgets, with $95\%$ intervals. Filled markers: Holm-adjusted $p<0.05$. The horizontal scales differ.}\label{fig:main-pooled}
+\end{figure}
+
+\paragraph{Single settings} A setting is a network with a probability model and a budget. After correction over all $150$ settings DEFER is significantly better than SIG in $34$, than the policies of \citet{shi2019} in $40$ and than BEST-1 in $6$; at a false discovery rate of $5\%$ the counts are $48$, $47$ and $17$ (Table~\ref{tab:main-tally}). It is significantly worse in none, against any method and under either criterion. The median difference is small ($2.1$ pp against SIG and $0.1$ pp against BEST-1), and the distribution is skewed: many settings show no difference and some show a large one, up to $53.7$ pp against SIG and $20.7$ pp against BEST-1. Figure~\ref{fig:main-forest} shows where the gains arise. Compared with BEST-1 they come mainly from the euroroad network, the peer-to-peer network and the power grid, and shrink when the budget is large enough to stop the cascade in any case. With heterogeneous probabilities they also appear on the e-mail, voting and Facebook networks.
+
+\begin{table}[t]
+\centering
+\caption{Comparisons in the $150$ single settings: number of settings with a significant difference in either direction, and median and range of the difference. The last two rows separate the effect of pure deferral with re-planning (DEFER-P) and of choosing among one-shot plans (BEST-1).}\label{tab:main-tally}
+\small
+\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{\input{tables/main_tally}}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_main_forest.pdf}
+\caption{Difference between DEFER and SIG (top) and BEST-1 (bottom) in single settings of the three supercritical models, with $95\%$ intervals. Filled markers: Holm-adjusted $p<0.05$ over $150$ settings.}\label{fig:main-forest}
+\end{figure}
+
+\paragraph{Effect sizes} The standardized effect of a pooled comparison is moderate: $d_z=0.31$--$0.45$ against SIG and $0.15$--$0.29$ against BEST-1 in the three supercritical models. The outcome of a single cascade varies much more than the policies differ, so an advantage of this size is reliable on average but not visible in every incident.
+
+\paragraph{Sensitivity to one network} On the Internet topology a constant probability with the prescribed $R_0$ is so small that fewer than two vertices are reached without blocking, and percentages of such a spread are noisy. Without this network the primary conclusions are the same (Table~\ref{tab:main-noas}): the gain over SIG is $4.0$, $6.8$ and $10.9$ pp and the gain over BEST-1 $1.5$, $2.2$ and $3.0$ pp in the supercritical models.
+
+@@EQUAL@@
+
+@@RIVALS@@
+
+@@REST@@
