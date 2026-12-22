@@ -145,13 +145,15 @@ def _instance(job):
         ag_small = E.greedy(g.n, seeds, E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64(int(key0) + 5), th), max(bud), -1.0)[0]
     none = np.empty(0, np.int64)
     n_reach = reachable(g, seeds)
+    epkey = lambda d: np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62)
+    path = [E.tolerance_path(g.indptr, g.indices, p_plan, l, seeds, th, th0, epkey(d)) for d, l in enumerate(lives)] if any(q.startswith("aTo") for q in pol) else None
 
     def run(policy, plan, b, d, **kw):
         a = dict(margin=cfg["margin"], lam_rule=cfg["lam_rule"], delay=cfg["delay"], horizon=cfg["horizon"], detect=cfg["detect"],
                  theta_check=cfg["theta_check"], theta0=th0)
         a.update(kw)
         t = time.perf_counter()
-        r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, 2 * th if policy in (1, 2, 3) else th, np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62), **a)
+        r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, 2 * th if policy in (1, 2, 3) else th, epkey(d), **a)
         return np.array(list(r) + [time.perf_counter() - t], dtype=float)
 
     for j, b in enumerate(bud):
@@ -200,7 +202,8 @@ def _instance(job):
                 elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
                     r = run(6, none, b, d, alpha=float(arg or 0.1) * reach0)
                 elif base == "aTo":  # tolerance of Shi et al.: expected final infections <= arg * number of vertices the seeds can reach
-                    r = run(8, none, b, d, alpha=float(arg) * n_reach)
+                    over = np.flatnonzero(path[d] > float(arg) * n_reach)
+                    r = run(8, none, b, d, alpha=float(arg) * n_reach, k_per_round=int(over[0])) if len(over) else run(0, none, 0, d)
                 else:
                     pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4, "deferI": 7}[base]
                     if arg.startswith("lam"):

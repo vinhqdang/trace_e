@@ -226,6 +226,8 @@ def greedy(n, F, samples, b, alpha=-1.0):
     noff, nodes, eptr, tgt = samples
     theta = len(noff) - 1
     nF = len(F)
+    if alpha >= 0 and (noff[theta] - theta * nF) / theta <= alpha:  # within tolerance: nothing to select
+        return np.empty(0, np.int64), np.empty(0), np.zeros(n), (noff[theta] - theta * nF) / theta
     mm, me = 1, 1
     for s in range(theta):
         mm = max(mm, noff[s + 1] - noff[s])
@@ -746,6 +748,38 @@ def _evaluate(indptr, indices, p, rev, F, forb, key, theta, kind, P, w, tau, C, 
     return evaluate(indptr, indices, p, F, forb, key, theta, kind, P if kind == 0 else P[:0], w, tau, b)
 
 
+@njit(cache=True)
+def tolerance_path(indptr, indices, p, live, seeds, theta, theta0, key):
+    """Expected final number of active vertices estimated in every round of the unblocked cascade.
+
+    Uses the samples that ``episode`` draws for the tolerance rule while it has not blocked anything, so the first round in
+    which a tolerance is exceeded can be read off once for all tolerances and budgets."""
+    n = len(indptr) - 1
+    known = np.zeros(n, np.bool_)
+    known[seeds] = True
+    F = seeds.copy()
+    total = len(seeds)
+    out = np.empty(n + 1)
+    t = 0
+    while len(F) > 0:
+        th = theta0 if t == 0 else 4 * theta
+        S = build_samples(indptr, indices, p, F, known, subkey(subkey(key, 1000 + t), 1), th)
+        out[t] = total + (S[0][th] - th * len(F)) / th
+        new = np.empty(n, np.int64)
+        k = 0
+        for u in F:
+            for e in range(indptr[u], indptr[u + 1]):
+                v = indices[e]
+                if live[e] and not known[v]:
+                    known[v] = True
+                    new[k] = v
+                    k += 1
+        F = new[:k].copy()
+        total += k
+        t += 1
+    return out[:t]
+
+
 # ---------------------------------------------------------------- episodes ---
 @njit(cache=True)
 def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, margin=1.0, k_per_round=1, alpha=0.0,
@@ -811,6 +845,8 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
             if policy == 0:
                 if t == 0:
                     act = P
+            elif policy == 8 and t < k_per_round:
+                pass  # known to be within tolerance (see tolerance_path)
             elif policy >= 4 and policy != 7:
                 th = theta if theta0 == 0 else (theta0 if t == 0 else 4 * theta)
                 S = build_samples(indptr, indices, p, F, forb, subkey(rk, 1), th)
