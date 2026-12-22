@@ -21,11 +21,11 @@ from ..graphs import CSRGraph, load_network, to_csr
 from . import engine as E
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "results", "adaptive2")
+OUT = os.path.join(ROOT, "results", "adaptive3")
 
 DEFAULTS = dict(network="karate", prob="const", p=0.1, r0=None, n_seeds=10, seed_rule="random", budgets=[5, 10, 20],
-                instances=40, draws=10, theta=200, theta0=2000, seed=20270122, net_seed=0,
-                policies=["none", "proximity", "ag", "gr", "commit", "kR", "aT", "nopush", "defer", "deferB", "ag_eq"],
+                instances=40, draws=10, theta=200, theta0=2000, seed=20270215, net_seed=0,
+                policies=["none", "ag", "gr", "sig", "best1", "nopush", "deferI"], theta_sig=16384,
                 world={}, margin=1.0, lam_rule=0, delay=0, horizon=0, detect=1.0, theta_check=0, max_eq=20000)
 METRICS = ["spread", "used", "rounds", "samples", "tests", "swaps", "bound", "bad", "regret", "thr", "time"]
 
@@ -142,57 +142,82 @@ def _instance(job):
     for j, b in enumerate(bud):
         ag = ag_all[:b]
         eq_n = 0
+        plans, t_plan = {}, {}
+        t = time.perf_counter()
+        plans["ag"], t_plan["ag"] = ag, t_ag
+        if {"best1", "gr"} & set(pol):
+            t = time.perf_counter()
+            plans["gr"] = E.greedy_replace(g.indptr, g.indices, seeds, S, b)
+            t_plan["gr"] = time.perf_counter() - t
+        if {"best1", "sig"} & set(pol):
+            t = time.perf_counter()
+            plans["sig"] = E.source_integrated_greedy(g.indptr, g.indices, p_plan, _G["rev"], seeds, forb, np.uint64(int(key0) + 21), cfg["theta_sig"], b)
+            t_plan["sig"] = time.perf_counter() - t
+        if "best1" in pol:  # the best one-shot plan on common fresh samples; also the standing plan every DEFER variant starts from
+            t = time.perf_counter()
+            z = np.zeros(g.n)
+            est = {q: E.evaluate(g.indptr, g.indices, p_plan, seeds, forb, np.uint64(int(key0) + 22), th0, 0, plans[q], z, 0.0, b).mean() for q in ("ag", "gr", "sig")}
+            plans["best1"] = plans[min(est, key=est.get)]
+            t_plan["best1"] = time.perf_counter() - t + sum(t_plan.values())
         for k, name in enumerate(pol):
-            if name == "ag_eq":
+            if name in ("ag_eq", "gr_eq"):
                 continue
             extra_t, extra_s = 0.0, 0
             base, _, arg = name.partition("@")
-            start = ag
+            start = plans.get("best1", ag)
+            if arg == "ag":
+                start, arg = ag, ""
             if arg == "small":
                 start, arg = ag_small[:b], ""
-            if base in ("proximity", "ag", "gr", "lsbm"):
+            if base in ("proximity", "ag", "gr", "lsbm", "sig", "best1"):
                 t = time.perf_counter()
-                plan = {"proximity": lambda: proximity(g, seeds, b), "ag": lambda: start}.get(
-                    base, lambda: E.lsbm(g.n, seeds, S, b) if base == "lsbm" else E.greedy_replace(g.indptr, g.indices, seeds, S, b))()
-                extra_t = t_ag if base == "ag" else time.perf_counter() - t
-                extra_s = 0 if base == "proximity" else th0 if start is ag else th
+                plan = proximity(g, seeds, b) if base == "proximity" else E.lsbm(g.n, seeds, S, b) if base == "lsbm" else plans[base]
+                extra_t = t_plan.get(base, time.perf_counter() - t)
+                extra_s = {"proximity": 0, "sig": cfg["theta_sig"], "best1": 2 * th0 + cfg["theta_sig"]}.get(base, th0)
             for d in range(cfg["draws"]):
                 kw = {}
                 if base == "none":
                     r = run(0, none, 0, d)
-                elif base in ("proximity", "ag", "gr", "lsbm"):
+                elif base in ("proximity", "ag", "gr", "lsbm", "sig", "best1"):
                     r = run(0, plan, b, d)
                 elif base == "kR":  # arg = number of installments
                     r = run(5, none, b, d, k_per_round=int(np.ceil(b / float(arg or 5))))
                 elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
                     r = run(6, none, b, d, alpha=float(arg or 0.1) * reach0)
                 else:
-                    pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4}[base]
+                    pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4, "deferI": 7}[base]
                     if arg.startswith("lam"):
                         kw["lam_rule"] = int(arg[3:])
                     if arg.startswith("h"):
                         kw["horizon"] = int(arg[1:])
                     if arg.startswith("m"):
                         kw["margin"] = float(arg[1:])
-                    r = run(pid, start if pid < 4 else none, b, d, **kw)
-                    if pid < 4:
-                        extra_t, extra_s = t_ag, th0 if start is ag else th
+                    if pid == 7:
+                        kw["classes"] = 8
+                    if arg.startswith("c"):
+                        kw["classes"] = int(arg[1:])
+                    if arg == "cold":  # no standing plan: the first challenger is adopted if it beats doing nothing
+                        start = none
+                    r = run(pid, start if pid != 4 else none, b, d, **kw)
+                    if pid != 4 and arg != "cold":
+                        extra_t, extra_s = (t_plan["best1"], 2 * th0 + cfg["theta_sig"]) if start is not ag else (t_ag, th0)
                 r[3] += extra_s
                 r[-1] += extra_t
                 R[k, j, d] = r
-                if base in ("nopush", "defer", "deferB") and start is ag:
+                if name in ("nopush", "defer", "deferB", "deferI"):
                     eq_n = max(eq_n, int(r[3]))
-        if "ag_eq" in pol:  # one-shot AG given as many samples as the most demanding DEFER run of this instance and budget
+        if {"ag_eq", "gr_eq"} & set(pol):  # one-shot greedy given as many samples as the most demanding DEFER run of this instance and budget
             eq_n = min(max(eq_n, th0), cfg["max_eq"])
-            t = time.perf_counter()
             S2 = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64((int(key0) + 13) % 2 ** 62), eq_n)
-            pl = E.greedy(g.n, seeds, S2, b, -1.0)[0]
-            t = time.perf_counter() - t
-            for d in range(cfg["draws"]):
-                r = run(0, pl, b, d)
-                r[3] += eq_n
-                r[-1] += t
-                R[pol.index("ag_eq"), j, d] = r
+            for q in {"ag_eq", "gr_eq"} & set(pol):
+                t = time.perf_counter()
+                pl = E.greedy(g.n, seeds, S2, b, -1.0)[0] if q == "ag_eq" else E.greedy_replace(g.indptr, g.indices, seeds, S2, b)
+                t = time.perf_counter() - t
+                for d in range(cfg["draws"]):
+                    r = run(0, pl, b, d)
+                    r[3] += eq_n
+                    r[-1] += t
+                    R[pol.index(q), j, d] = r
     return R
 
 
@@ -210,7 +235,7 @@ def setup(cfg):
     cell = int(hashlib.sha256(json.dumps(ident, sort_keys=True).encode()).hexdigest()[:8], 16)
     rng = np.random.default_rng([cfg["seed"], cell, 99])
     p = probabilities(g, cfg["prob"], cfg["p"], cfg["r0"], rng)
-    _G.update(g=g, p=p, pp=planner_probs(p, cfg["world"], rng), cell=cell)
+    _G.update(g=g, p=p, pp=planner_probs(p, cfg["world"], rng), cell=cell, rev=E.revmap(g.indptr, g.indices))
     return g, p
 
 
