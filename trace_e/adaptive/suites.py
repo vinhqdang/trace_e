@@ -5,6 +5,8 @@ seeds 7 and 20270111. The suites below use a new master seed (bench.DEFAULTS["se
 Every one-shot method plans with theta0 = 1000 forward samples (SIG: 16384 targets); DEFER variants start from best1, the
 best of the AG, GR and SIG plans on common fresh samples; per round DEFER uses 400 + 400 samples (selection + held-out)
 and the re-planning competitors 800.
+A run with master seed 20270215 was stopped after one cell because the price equation was not solved accurately for large
+prices; that cell was deleted, the solver corrected and the suites restarted with a new master seed.
 
 Primary analysis (fixed before the runs): suite ``main``, DEFER against sig, best1 and the better of kR@3 and aT@0.1, mean
 difference in saved spread pooled over networks and budgets within each probability model, seed set as the unit,

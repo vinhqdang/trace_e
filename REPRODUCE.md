@@ -42,10 +42,10 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 
 * All configurations are listed in one file, `trace_e/adaptive/suites.py`; defaults are in `DEFAULTS` of
   `trace_e/adaptive/bench.py`. Every result file stores its complete configuration as JSON.
-* Master seed: 20270215. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
+* Master seed: 20270222. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
   from `SeedSequence([master seed, cell hash, i])`. Policies of a cell share seed sets and realizations.
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
-* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270216 for the latter two).
+* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two).
 * Solver (decomposition study): HiGHS through `scipy.optimize.milp`, 60 s limit per instance, relative gap 0.
 * The suite definitions, including the primary analysis, were committed before the reported runs. Pilot runs used master
   seeds 7 and 20270111 and are not used in the paper.

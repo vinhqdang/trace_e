@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, "results", "adaptive3")
 
 DEFAULTS = dict(network="karate", prob="const", p=0.1, r0=None, n_seeds=10, seed_rule="random", budgets=[5, 10, 20],
-                instances=40, draws=10, theta=200, theta0=2000, seed=20270215, net_seed=0,
+                instances=40, draws=10, theta=200, theta0=2000, seed=20270222, net_seed=0,
                 policies=["none", "ag", "gr", "sig", "best1", "nopush", "deferI"], theta_sig=16384,
                 world={}, margin=1.0, lam_rule=0, delay=0, horizon=0, detect=1.0, theta_check=0, max_eq=20000)
 METRICS = ["spread", "used", "rounds", "samples", "tests", "swaps", "bound", "bad", "regret", "thr", "time"]
@@ -136,7 +136,7 @@ def _instance(job):
                  theta_check=cfg["theta_check"], theta0=th0)
         a.update(kw)
         t = time.perf_counter()
-        r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, th, np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62), **a)
+        r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, 2 * th if policy in (1, 2, 3) else th, np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62), **a)
         return np.array(list(r) + [time.perf_counter() - t], dtype=float)
 
     for j, b in enumerate(bud):

@@ -536,7 +536,7 @@ def price_index(indptr, indices, p, rev, forb, lam, iters, H):
     C=np.zeros(m); 
     for u in range(n): H[u]=0.0
     for it in range(iters):
-        D=0.0
+        ok=True
         for u in range(n):   # Gauss-Seidel sweep: update incoming info for edges out of u
             if forb[u]: continue
             h=0.0
@@ -547,9 +547,10 @@ def price_index(indptr, indices, p, rev, forb, lam, iters, H):
                 if rev[e]>=0: x-=C[rev[e]]
                 c=p[e]*(1.0+max(x,0.0))
                 if c>lam: c=lam
-                D=max(D,abs(c-C[e])); C[e]=c; h+=c
+                if abs(c-C[e])>1e-3*c: ok=False   # relative accuracy per arc: small costs feed large ones when lam is large
+                C[e]=c; h+=c
             H[u]=h
-        if D<1e-3*lam: break
+        if ok: break
     return C
 
 @njit(cache=True)
@@ -840,7 +841,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                         while price < n:
                             price *= 2
                             H1 = np.zeros(n)
-                            C1 = price_index(indptr, indices, p, rev, forb, price, 30, H1)
+                            C1 = price_index(indptr, indices, p, rev, forb, price, 1000, H1)
                             if 1.0 + H1.max() < 0.5 * price and best < np.inf:
                                 break  # no vertex is worth this price
                             for r in (0.5, 1.0):

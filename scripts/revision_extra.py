@@ -46,7 +46,7 @@ def star_cell(a):
         live = np.random.default_rng([D, L, b, int(1000 * p), r]).random(len(g.indices)) < g.weights
         none[r] = live[g.indptr[0]: g.indptr[1]].sum() * (L + 1)
         for k, pol in tot.items():
-            X[k][r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, heads[:b], theta, np.uint64(r + 1), k_per_round=1, classes=8)[0]
+            X[k][r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, heads[:b], 2 * theta if pol in (1, 2, 3) else theta, np.uint64(r + 1), k_per_round=1, classes=8)[0]
     exact = [k * p * (L + 1) + L * emin(D - k, p, b - k) for k in range(b + 1)]
     row = dict(Delta=D, p=p, L=L, b=b, reps=reps, theta=theta, one_shot=b * p * (L + 1), wait=exact[0], optimum=max(exact), k_opt=int(np.argmax(exact)))
     for k in tot:
@@ -64,9 +64,9 @@ def star():
 def benders_cell(a):
     from trace_e.adaptive.benders import solve
     net, r0, ns, b, i, theta, draws, tl = a
-    cfg = {**bench.DEFAULTS, "network": net, "prob": "const", "r0": r0, "n_seeds": ns, "seed": 20270216}
+    cfg = {**bench.DEFAULTS, "network": net, "prob": "const", "r0": r0, "n_seeds": ns, "seed": 20270223}
     g, p = bench.setup(cfg)
-    rng = np.random.default_rng([20270216, bench._G["cell"], i])
+    rng = np.random.default_rng([20270223, bench._G["cell"], i])
     F = np.sort(rng.choice(np.flatnonzero(np.diff(g.indptr) > 0), ns, replace=False)).astype(np.int64)
     forb = np.zeros(g.n, bool)
     forb[F] = True
@@ -87,7 +87,7 @@ def benders_cell(a):
         live = rng.random(len(p)) < p
         for k, (pol, B) in test.items():
             t = time.perf_counter()
-            res[k].append(E.episode(g.indptr, g.indices, p, live, F, b, pol, np.array(B, dtype=np.int64), theta, np.uint64((int(key) + d + 1) % 2 ** 62), classes=8)[0])
+            res[k].append(E.episode(g.indptr, g.indices, p, live, F, b, pol, np.array(B, dtype=np.int64), 2 * theta if pol in (1, 2, 3) else theta, np.uint64((int(key) + d + 1) % 2 ** 62), classes=8)[0])
             tt += (time.perf_counter() - t) * (k == "deferI")
     out.update({"test_" + k: float(np.mean(v)) for k, v in res.items()}, sec_deferI=tt / draws + t_ag)
     return out
@@ -121,7 +121,7 @@ def tree_cell(a):
     kind, p0, b, i, draws = a
     g = tree_graph(kind, 2000, i)
     g.weights[:] = p0
-    rng = np.random.default_rng([20270216, i, b, int(100 * p0)])
+    rng = np.random.default_rng([20270223, i, b, int(100 * p0)])
     deg = np.diff(g.indptr)
     s = np.array([int(rng.choice(np.flatnonzero(deg >= 3)))])
     forb = np.zeros(g.n, bool)
@@ -149,7 +149,7 @@ def tree_cell(a):
     for d in range(draws):
         live = rng.random(len(g.indices)) < g.weights
         for k, pol, P in (("none", 0, sig[:0]), ("sig", 0, sig), ("best1", 0, best), ("kR", 5, sig[:0]), ("nopush", 1, best), ("deferI", 7, best)):
-            out[k] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, P, 200, np.uint64((int(key) + 7 * d + 3) % 2 ** 62), classes=8,
+            out[k] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, P, 400 if pol in (1, 2, 3) else 200, np.uint64((int(key) + 7 * d + 3) % 2 ** 62), classes=8,
                                 k_per_round=int(np.ceil(b / 3)))[0] / draws
     return dict(kind=kind, p=p0, b=b, inst=i, bound=bound, **out)
 
@@ -200,7 +200,7 @@ def scale_one(a):
         live = rng.random(len(p)) < p
         for k, pol in (("nopush", 1), ("deferI", 7)):
             t = time.perf_counter()
-            res = E.episode(g.indptr, g.indices, p, live, F, b, pol, ag, theta, np.uint64(i + 9), classes=8)
+            res = E.episode(g.indptr, g.indices, p, live, F, b, pol, ag, 2 * theta if pol in (1, 2, 3) else theta, np.uint64(i + 9), classes=8)
             T[k].append(time.perf_counter() - t)  # adaptive part only
         rounds.append(res[2])
         spread.append(res[0])
