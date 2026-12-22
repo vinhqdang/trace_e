@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import time
 from collections import deque
 from multiprocessing import Pool
@@ -221,6 +222,19 @@ def _instance(job):
     return R
 
 
+def _saved_instance(job):
+    """Keeps every finished instance on disk until its cell is complete, so an interrupted cell can be resumed."""
+    cfg, i, folder = job
+    path = os.path.join(folder, f"{i}.npy")
+    if os.path.exists(path):
+        return np.load(path)
+    R = _instance((cfg, i))
+    tmp = os.path.join(folder, f"{i}.tmp.npy")
+    np.save(tmp, R)
+    os.replace(tmp, path)
+    return R
+
+
 def cell_name(cfg):
     keep = {k: v for k, v in cfg.items() if k not in ("suite",) and v != DEFAULTS.get(k)}
     h = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:10]
@@ -248,14 +262,18 @@ def run_cell(cfg, suite, jobs=4, force=False):
         return path
     g, p = setup(cfg)
     t = time.time()
+    part = os.path.join(OUT, ".partial", suite, name)
+    os.makedirs(part, exist_ok=True)
+    todo = [(cfg, i, part) for i in range(cfg["instances"])]
     if jobs > 1:
         with Pool(jobs) as po:
-            R = po.map(_instance, [(cfg, i) for i in range(cfg["instances"])], chunksize=1)
+            R = po.map(_saved_instance, todo, chunksize=1)
     else:
-        R = [_instance((cfg, i)) for i in range(cfg["instances"])]
+        R = [_saved_instance(x) for x in todo]
     R = np.stack(R, axis=2)  # policy, budget, instance, draw, metric
     info = dict(cfg, n=g.n, m=len(g.indices) // 2, mean_p=float(p.mean()), wall=time.time() - t)
     np.savez_compressed(path, config=json.dumps(info), metrics=METRICS, R=R.astype(np.float32))
+    shutil.rmtree(part)
     return path
 
 
