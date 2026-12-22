@@ -1,1 +1,8 @@
-STUB
+@@IMPLICATIONS@@
+
+\subsection{Limitations}\label{sec:limitations}
+
+First, the experiments simulate cascades on empirical networks; no observed cascade and no real intervention enters them. The probability models cover small and large cascades, but real transmission probabilities are not known for these networks. Second, the seeds are few and mostly drawn at random, and the largest network of the main benchmark has about $23{,}000$ vertices. Section~\ref{sec:exp-cost} reports running times, not solution quality, for larger networks. Third, all competitors are our own implementations. For source-integrated sampling we followed the published description, with a fixed sample size instead of its adaptive stopping rule, and did not run the authors' code; for the policies of \citet{shi2019} we replaced the linear threshold model by the independent cascade model, so their approximation guarantees do not apply here. Fourth, the guarantee of Theorem~\ref{thm:defer-dominates} is relative to the initial one-shot plan and assumes that the model used for planning is correct. No approximation factor relative to the best adaptive policy is known outside trees, and the lower bound of Theorem~\ref{thm:price} is available only there. Fifth, blocks are permanent and all have the same cost. Different costs would only change the price in \eqref{eq:fixedpoint} from $\lambda$ to $\lambda$ times the cost of the vertex, but this case was not tested, and neither were temporary blocks.
+
+\subsection{Conclusion}\label{sec:conclusion}
+@@CONCLUSION@@
