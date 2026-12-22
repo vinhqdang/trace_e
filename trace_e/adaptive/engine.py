@@ -816,7 +816,10 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                 S = build_samples(indptr, indices, p, F, forb, subkey(rk, 1), th)
                 nsamp += th
                 want = left if policy != 5 else min(left, k_per_round)
-                act, marg, _, _ = greedy(n, F, S, want, alpha if policy == 6 else -1.0)
+                tol = alpha if policy == 6 else -1.0
+                if policy == 8:  # tolerance on the expected final number of active vertices (seeds and past activations included)
+                    tol = max(-1.0, alpha - len(seeds) - spread)
+                act, marg, _, _ = greedy(n, F, S, want, tol)
             else:
                 if kind == 0:
                     keep = np.array([v for v in P if not forb[v]], dtype=np.int64)

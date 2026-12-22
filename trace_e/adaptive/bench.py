@@ -91,6 +91,19 @@ def proximity(g, seeds, b):
     return np.argsort(key, kind="stable")[:b].astype(np.int64)
 
 
+def reachable(g, seeds):
+    seen = np.zeros(g.n, bool)
+    seen[seeds] = True
+    todo = [int(s) for s in seeds]
+    while todo:
+        u = todo.pop()
+        for v in g.indices[g.indptr[u]: g.indptr[u + 1]]:
+            if not seen[v]:
+                seen[v] = True
+                todo.append(int(v))
+    return int(seen.sum())
+
+
 _G = {}
 
 
@@ -131,6 +144,7 @@ def _instance(job):
     if any(q.endswith("@small") for q in pol):  # start plan from theta samples only (protocol of the first version)
         ag_small = E.greedy(g.n, seeds, E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64(int(key0) + 5), th), max(bud), -1.0)[0]
     none = np.empty(0, np.int64)
+    n_reach = reachable(g, seeds)
 
     def run(policy, plan, b, d, **kw):
         a = dict(margin=cfg["margin"], lam_rule=cfg["lam_rule"], delay=cfg["delay"], horizon=cfg["horizon"], detect=cfg["detect"],
@@ -185,6 +199,8 @@ def _instance(job):
                     r = run(5, none, b, d, k_per_round=int(np.ceil(b / float(arg or 5))))
                 elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
                     r = run(6, none, b, d, alpha=float(arg or 0.1) * reach0)
+                elif base == "aTo":  # tolerance of Shi et al.: expected final infections <= arg * number of vertices the seeds can reach
+                    r = run(8, none, b, d, alpha=float(arg) * n_reach)
                 else:
                     pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4, "deferI": 7}[base]
                     if arg.startswith("lam"):

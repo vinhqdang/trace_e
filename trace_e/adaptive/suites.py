@@ -67,4 +67,27 @@ def sensitivity():
     return out
 
 
-SUITES = dict(main=main, synthetic=synthetic, equal=equal, rivals=rivals, robustness=robustness, sensitivity=sensitivity)
+TOL = [0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5]
+
+
+def tolerance():
+    """Added after the main runs: the tolerance rule with its original scaling (share of the vertices the seeds can reach).
+
+    Same seed sets and realizations as ``main``. The scaling of ``aT`` in ``main`` never waits in round 0, which the original can."""
+    return [{**B, "network": n, "budgets": [10, 20, 50], "instances": 60, "draws": 2, "policies": ["none"] + [f"aTo@{a}" for a in TOL], **m}
+            for m in MODELS for n in REAL]
+
+
+def effort():
+    """Added after the main runs: one-shot plans with 20 times the forward samples and 4 times the SIG targets; compare with ``equal``."""
+    return [{**B, "network": n, "r0": r, "budgets": [20], "instances": 60, "draws": 2, "policies": ["none", "ag", "gr", "sig", "best1"],
+             "theta0": 20000, "theta_sig": 65536} for r in (1.2, 1.5) for n in FIVE]
+
+
+def shadow():
+    """Added after the main runs: estimators of the shadow price in the local push-down rule (smallest, mean, median marginal; next unit)."""
+    return [{**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2,
+             "policies": ["none", "best1", "defer", "defer@lam1", "defer@lam2", "defer@lam3", "deferI"]} for n in THREE]
+
+
+SUITES = dict(tolerance=tolerance, effort=effort, shadow=shadow, main=main, synthetic=synthetic, equal=equal, rivals=rivals, robustness=robustness, sensitivity=sensitivity)

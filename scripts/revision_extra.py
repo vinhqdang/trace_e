@@ -62,6 +62,29 @@ def star():
         save("star", po.map(star_cell, cells, chunksize=1))
 
 
+TOL = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]
+
+
+def startol_cell(a):
+    """Tolerance rule with its original scaling on the stars, on the realizations of ``star``."""
+    D, p, L, b, reps, theta = a
+    g = instance(D, L, p)
+    s = np.array([0])
+    X = np.zeros((len(TOL), reps))
+    for r in range(reps):
+        live = np.random.default_rng([D, L, b, int(1000 * p), r]).random(len(g.indices)) < g.weights
+        for k, al in enumerate(TOL):
+            X[k, r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, 8, s[:0], theta, np.uint64(r + 1), alpha=al * g.n)[0]
+    x = D * p * (L + 1) - X.mean(1)
+    return dict(Delta=D, p=p, L=L, b=b, **{f"a{al}": float(v) for al, v in zip(TOL, x)}, **{f"a{al}_se": float(v) for al, v in zip(TOL, X.std(1, ddof=1) / reps ** 0.5)})
+
+
+def startol():
+    cells = [(D, p, L, b, 1000, 800) for D in (2, 4, 8, 16) for p in (0.05, 0.1, 0.2, 0.4) for L in (1, 5, 30) for b in (1, 2, 4, 8) if b <= D]
+    with Pool(int(os.environ.get("JOBS", 4))) as po:
+        save("startol", po.map(startol_cell, cells, chunksize=1))
+
+
 def benders_cell(a):
     from trace_e.adaptive.benders import solve
     net, r0, ns, b, i, theta, draws, tl = a
@@ -257,4 +280,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "scale-one":
         print(json.dumps(scale_one(json.loads(sys.argv[2]))))
     else:
-        {"star": star, "trees": trees, "benders": benders, "sigsize": sigsize, "scaling": scaling}[sys.argv[1]]()
+        {"star": star, "startol": startol, "trees": trees, "benders": benders, "sigsize": sigsize, "scaling": scaling}[sys.argv[1]]()
