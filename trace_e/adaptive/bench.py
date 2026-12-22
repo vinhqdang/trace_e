@@ -1,0 +1,233 @@
+"""Benchmark runner of the revised study.
+
+One run = one (network, probability model, world, sample size) cell. The independent unit is the *seed set*
+(instance); each instance has its own one-shot plans and ``draws`` realized cascades shared by all policies
+(common random numbers). Output: results/adaptive2/<suite>/<cell>.npz with arrays indexed
+[policy, budget, instance, draw] plus the full configuration as JSON.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+from collections import deque
+from multiprocessing import Pool
+
+import numpy as np
+from scipy.stats import norm
+
+from ..graphs import CSRGraph, load_network, to_csr
+from . import engine as E
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "results", "adaptive2")
+
+DEFAULTS = dict(network="karate", prob="const", p=0.1, r0=None, n_seeds=10, seed_rule="random", budgets=[5, 10, 20],
+                instances=40, draws=10, theta=200, seed=20270111, net_seed=0,
+                policies=["none", "proximity", "ag", "gr", "commit", "kR", "aT", "nopush", "defer", "deferB", "ag_eq"],
+                world={}, margin=1.0, lam_rule=0, delay=0, horizon=0, detect=1.0, theta_check=0, max_eq=20000)
+METRICS = ["spread", "used", "rounds", "samples", "tests", "swaps", "bound", "bad", "regret", "thr", "time"]
+
+
+def probabilities(g: CSRGraph, prob: str, p: float, r0, rng) -> np.ndarray:
+    """True activation probability of every directed edge.
+
+    const: p; wc: 1/degree(target); tri: uniform on {0.1, 0.01, 0.001}; het: Beta with mean p and shape
+    concentration 2 (heterogeneous). With ``r0`` the constant p is set so that p*(<k^2>/<k> - 1) = r0.
+    """
+    m = len(g.indices)
+    deg = np.diff(g.indptr).astype(float)
+    if r0 is not None:
+        p = min(1.0, r0 / max(1e-9, (deg ** 2).mean() / deg.mean() - 1))
+    if prob == "const":
+        return np.full(m, p)
+    if prob == "wc":
+        return 1.0 / np.maximum(1, deg[g.indices])
+    if prob == "tri":
+        return rng.choice([0.1, 0.01, 0.001], m)
+    if prob == "het":
+        return rng.beta(2 * p, 2 * (1 - p), m)
+    raise ValueError(prob)
+
+
+def realize(g, p_true, world, rng):
+    """One realized cascade (boolean per directed edge) under the world's law."""
+    m = len(p_true)
+    kind = world.get("corr")
+    if kind:  # Gaussian copula: edges sharing a source (or all edges) have latent correlation rho, marginals p_true
+        rho = world["rho"]
+        src = np.repeat(np.arange(g.n), np.diff(g.indptr))
+        z = rng.standard_normal(g.n)[src] if kind == "source" else rng.standard_normal()
+        return norm.cdf(np.sqrt(rho) * z + np.sqrt(1 - rho) * rng.standard_normal(m)) < p_true
+    return rng.random(m) < p_true
+
+
+def planner_probs(p_true, world, rng):
+    """Probabilities given to every planner: exact, scaled, or with multiplicative log-normal errors per edge."""
+    p = p_true * world.get("scale", 1.0)
+    s = world.get("noise", 0.0)
+    if s:
+        p = p * np.exp(s * rng.standard_normal(len(p)) - s * s / 2)
+    if world.get("mean_only"):
+        p = np.full_like(p, p.mean())
+    return np.clip(p, 0.0, 1.0)
+
+
+def proximity(g, seeds, b):
+    d = np.full(g.n, g.n + 1.0)
+    d[seeds] = 0
+    q = deque(int(s) for s in seeds)
+    while q:
+        u = q.popleft()
+        for v in g.indices[g.indptr[u]: g.indptr[u + 1]]:
+            if d[v] > g.n:
+                d[v] = d[u] + 1
+                q.append(int(v))
+    deg = np.diff(g.indptr)
+    key = d - deg / (deg.max() + 1.0)
+    key[seeds] = np.inf
+    return np.argsort(key, kind="stable")[:b].astype(np.int64)
+
+
+_G = {}
+
+
+def _instance(job):
+    cfg, i = job
+    g, p_true, p_plan = _G["g"], _G["p"], _G["pp"]
+    root = np.random.SeedSequence([cfg["seed"], _G["cell"], i])
+    r_seed, r_real, r_plan = [np.random.default_rng(s) for s in root.spawn(3)]
+    ns, W = cfg["n_seeds"], cfg["world"]
+    pool = np.flatnonzero(np.diff(g.indptr) > 0)
+    if cfg["seed_rule"] == "degree":
+        pool = pool[np.argsort(-np.diff(g.indptr)[pool], kind="stable")[: max(ns, len(pool) // 20)]]
+    seeds = np.sort(r_seed.choice(pool, ns, replace=False)).astype(np.int64)
+    lives = [realize(g, p_true, W, r_real) for _ in range(cfg["draws"])]
+    if W.get("fail"):  # structural failures: a fraction of vertices or edges is gone before the cascade starts
+        for l in lives:
+            if W.get("fail_kind", "node") == "edge":
+                l &= r_real.random(len(l)) >= W["fail"]
+            else:
+                cand = np.setdiff1d(np.arange(g.n), seeds)
+                k = int(W["fail"] * g.n)
+                deg = np.diff(g.indptr)
+                dead = cand[np.argsort(-deg[cand], kind="stable")[:k]] if W.get("target") else r_real.choice(cand, k, replace=False)
+                x = np.zeros(g.n, bool)
+                x[dead] = True
+                l &= ~x[g.indices]
+    forb = np.zeros(g.n, bool)
+    forb[seeds] = True
+    th = cfg["theta"]
+    key0 = np.uint64(int(r_plan.integers(1, 2 ** 62)))
+    pol, bud = cfg["policies"], cfg["budgets"]
+    R = np.zeros((len(pol), len(bud), cfg["draws"], len(METRICS)))
+    S = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, key0, th)
+    t0 = time.perf_counter()
+    ag_all, _, _, reach0 = E.greedy(g.n, seeds, S, max(bud), -1.0)
+    t_ag = time.perf_counter() - t0
+    none = np.empty(0, np.int64)
+
+    def run(policy, plan, b, d, **kw):
+        a = dict(margin=cfg["margin"], lam_rule=cfg["lam_rule"], delay=cfg["delay"], horizon=cfg["horizon"], detect=cfg["detect"],
+                 theta_check=cfg["theta_check"])
+        a.update(kw)
+        t = time.perf_counter()
+        r = E.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, policy, plan, th, np.uint64((int(key0) + 7919 * (d + 1)) % 2 ** 62), **a)
+        return np.array(list(r) + [time.perf_counter() - t], dtype=float)
+
+    for j, b in enumerate(bud):
+        ag = ag_all[:b]
+        eq_n = 0
+        for k, name in enumerate(pol):
+            if name == "ag_eq":
+                continue
+            extra_t, extra_s = 0.0, 0
+            base, _, arg = name.partition("@")
+            if base in ("proximity", "ag", "gr", "lsbm"):
+                t = time.perf_counter()
+                plan = {"proximity": lambda: proximity(g, seeds, b), "ag": lambda: ag}.get(
+                    base, lambda: E.lsbm(g.n, seeds, S, b) if base == "lsbm" else E.greedy_replace(g.indptr, g.indices, seeds, S, b))()
+                extra_t = t_ag if base == "ag" else time.perf_counter() - t
+                extra_s = 0 if base == "proximity" else th
+            for d in range(cfg["draws"]):
+                kw = {}
+                if base == "none":
+                    r = run(0, none, 0, d)
+                elif base in ("proximity", "ag", "gr", "lsbm"):
+                    r = run(0, plan, b, d)
+                elif base == "kR":  # arg = number of installments
+                    r = run(5, none, b, d, k_per_round=int(np.ceil(b / float(arg or 5))))
+                elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
+                    r = run(6, none, b, d, alpha=float(arg or 0.1) * reach0)
+                else:
+                    pid = {"nopush": 1, "defer": 2, "deferB": 3, "commit": 4}[base]
+                    if arg.startswith("lam"):
+                        kw["lam_rule"] = int(arg[3:])
+                    if arg.startswith("h"):
+                        kw["horizon"] = int(arg[1:])
+                    if arg.startswith("m"):
+                        kw["margin"] = float(arg[1:])
+                    r = run(pid, ag if pid < 4 else none, b, d, **kw)
+                    if pid < 4:
+                        extra_t, extra_s = t_ag, th
+                r[3] += extra_s
+                r[-1] += extra_t
+                R[k, j, d] = r
+                if base in ("nopush", "defer", "deferB"):
+                    eq_n = max(eq_n, int(r[3]))
+        if "ag_eq" in pol:  # one-shot AG given as many samples as the most demanding DEFER run of this instance and budget
+            eq_n = min(max(eq_n, th), cfg["max_eq"])
+            t = time.perf_counter()
+            S2 = E.build_samples(g.indptr, g.indices, p_plan, seeds, forb, np.uint64((int(key0) + 13) % 2 ** 62), eq_n)
+            pl = E.greedy(g.n, seeds, S2, b, -1.0)[0]
+            t = time.perf_counter() - t
+            for d in range(cfg["draws"]):
+                r = run(0, pl, b, d)
+                r[3] += eq_n
+                r[-1] += t
+                R[pol.index("ag_eq"), j, d] = r
+    return R
+
+
+def cell_name(cfg):
+    keep = {k: v for k, v in cfg.items() if k not in ("suite",) and v != DEFAULTS.get(k)}
+    h = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:10]
+    s = "_".join([str(cfg["network"]).replace(":", "-"), cfg["prob"], f"r{cfg['r0']}" if cfg["r0"] is not None else f"p{cfg['p']}"])
+    return s + "_" + h, keep
+
+
+def setup(cfg):
+    g = to_csr(load_network(cfg["network"], seed=cfg["net_seed"]))
+    # the cell hash fixes seed sets and realizations; it ignores everything that only changes the controller
+    ident = {k: cfg[k] for k in ("network", "prob", "p", "r0", "n_seeds", "seed_rule", "net_seed")}
+    cell = int(hashlib.sha256(json.dumps(ident, sort_keys=True).encode()).hexdigest()[:8], 16)
+    rng = np.random.default_rng([cfg["seed"], cell, 99])
+    p = probabilities(g, cfg["prob"], cfg["p"], cfg["r0"], rng)
+    _G.update(g=g, p=p, pp=planner_probs(p, cfg["world"], rng), cell=cell)
+    return g, p
+
+
+def run_cell(cfg, suite, jobs=4, force=False):
+    cfg = {**DEFAULTS, **cfg}
+    name, _ = cell_name(cfg)
+    os.makedirs(os.path.join(OUT, suite), exist_ok=True)
+    path = os.path.join(OUT, suite, name + ".npz")
+    if os.path.exists(path) and not force:
+        return path
+    g, p = setup(cfg)
+    t = time.time()
+    if jobs > 1:
+        with Pool(jobs) as po:
+            R = po.map(_instance, [(cfg, i) for i in range(cfg["instances"])], chunksize=1)
+    else:
+        R = [_instance((cfg, i)) for i in range(cfg["instances"])]
+    R = np.stack(R, axis=2)  # policy, budget, instance, draw, metric
+    info = dict(cfg, n=g.n, m=len(g.indices) // 2, mean_p=float(p.mean()), wall=time.time() - t)
+    np.savez_compressed(path, config=json.dumps(info), metrics=METRICS, R=R.astype(np.float32))
+    return path
+
+
+def load(path):
+    z = np.load(path)
+    return json.loads(str(z["config"])), z["R"].astype(float)

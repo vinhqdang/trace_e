@@ -237,3 +237,5 @@ paper/rico-twig/*.pdf
 paper/dajour-defer/package/*.pdf
 paper/dajour-defer/package/figures/
 paper/dajour-defer/package/log.txt
+data/networks/comdblp.csv
+data/networks/socepinions1.csv
