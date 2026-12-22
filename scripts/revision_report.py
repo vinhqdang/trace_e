@@ -159,9 +159,9 @@ def part_main():
             rows.append("\\hline")
         rows.append(("\\up " if x == SECOND[0] else "") + POL[x] + " & " + " & ".join(cell(Z[m, r][x]) for m, r, _ in show))
     tex("main_pooled", tabular("l" + "r" * len(show), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in show), rows))
-    f, ax = plt.subplots(1, len(show), figsize=(7.2, 2.1), sharey=True)
+    f, ax = plt.subplots(1, len(show), figsize=(7.2, 2.1), sharey=True, squeeze=False)
     lab = [("sig", "SIG (2026)"), ("best1", "best one-shot plan"), ("shi", r"$k$-R / $\alpha$-T"), ("commit", "COMMIT"), ("ag", "AG"), ("gr", "GR")]
-    for a, (m, r, l) in zip(ax, show):
+    for a, (m, r, l) in zip(ax[0], show):
         for i, (x, _) in enumerate(lab):
             v = Z[m, r][x]
             col = BLUE if x in PRIMARY else INK2
