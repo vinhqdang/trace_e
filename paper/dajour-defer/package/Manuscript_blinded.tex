@@ -76,7 +76,7 @@ DEFER touches four lines of work: influence maximization and its adaptive varian
 \centering
 \caption{Positioning of this paper. ``Gap'' is the adaptivity gap, the loss from committing in advance.}\label{tab:related}
 \small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.18\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
 \hline
 \up Line of work & Action & Timing & Known & This paper \\
 \hline
@@ -509,7 +509,7 @@ DEFER rests on four conditions. (C1) \emph{Observation}: new activations are see
 \centering
 \caption{Operational feasibility of adaptive blocking in four settings. The assessments are qualitative judgments of the authors, not measurements.}\label{tab:org}
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}p{0.2\textwidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.13\textwidth}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.19\textwidth}@{}}
 \hline
 \up Setting & Decision and budget & Seeing a wave before the next one (C1) & Acting before the next one (C2) & Overall \\
 \hline
@@ -556,9 +556,10 @@ Write $A$ for the arcs between inactive, unblocked vertices and $T(C)_{uv}=\min\
 \sum_{v\ \text{blocked}}\lambda+\sum_{v\ \text{not blocked}}q_v(1+J_v)=\sum_{v\in X}\min\{\lambda,\,I_v\},
 \]
 because $\Gamma(\lambda,\lambda)$ blocks exactly the vertices with $I_v\ge\lambda$. Finally $q_v\le\sum_{u\in U_v}p(u,v)$ and $\min\{\lambda,\sum_ix_i\}\le\sum_i\min\{\lambda,x_i\}$ for $x_i\ge0$, so
-\[
-\min\{\lambda,I_v\}\le\sum_{u\in U_v}\min\{\lambda,\,p(u,v)(1+J_v)\}\le\sum_{u\in U_v}\min\Bigl\{\lambda,\,p(u,v)\Bigl(1+\sum_{w\neq u}C_{vw}\Bigr)\Bigr\}=\sum_{u\in U_v}C_{uv}.
-\]
+\begin{align*}
+\min\{\lambda,I_v\}&\le\sum_{u\in U_v}\min\{\lambda,\,p(u,v)(1+J_v)\}\\
+&\le\sum_{u\in U_v}\min\Bigl\{\lambda,\,p(u,v)\Bigl(1+\sum_{w\neq u}C_{vw}\Bigr)\Bigr\}=\sum_{u\in U_v}C_{uv}.
+\end{align*}
 Summing over $v$ gives $\Psi$. At time $0$ we have $\Psi=\Phi(\lambda)$: arcs into seeds carry no cost, so the sum over $w\ne u$ in the summand for a seed $u$ equals $H_v$.
 
 \emph{(c)} In a forest with at most one seed per tree, every vertex $v$ can be reached only through its parent $u$ on the path from the seed, so $U_v=\{u\}$ whenever $v$ is exposed, and the attempts on different children concern disjoint subtrees that evolve independently. The minimal expected cost decomposes accordingly: let $C^*_{uv}$ be the minimal expected cost caused through $v$ once $u$ is active. Blocking a vertex before it is exposed has no advantage, for any adaptive policy: postpone each of its blocks until the vertex is exposed, and drop the block if this never happens. The activations are the same on every realization, so the original decisions can still be reconstructed, and no more blocks are used. Observations from other subtrees are independent of the subtree of $v$ and cannot improve decisions in it. When $v$ is exposed, the choice is to block it at cost $\lambda$ or to let the attempt happen at expected cost $p(u,v)(1+\sum_wC^*_{vw})$ over the children $w$ of $v$. Hence $C^*$ satisfies \eqref{eq:fixedpoint} on the arcs that point away from the seed; these equations involve no other arcs and are solved from the leaves upwards, so $C^*=C^\lambda$ on them, the minimal total cost is $\Phi(\lambda)$, and $\Gamma(\lambda,\lambda)$ makes the minimizing choice everywhere.
