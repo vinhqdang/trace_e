@@ -640,7 +640,8 @@ def _sim_index(indptr, indices, p, rev, F, forb, mark, stamp, queue, sk, C, H, t
 
 
 @njit(cache=True)
-def evaluate_index(indptr, indices, p, rev, F, forb, key, theta, C, H, tau, b):
+def evaluate_index(indptr, indices, p, rev, F, forb, key, theta, C, H, tau, b, stop=np.inf):
+    """Spread of the priced index rule on ``theta`` samples; gives up (all values infinite) once the sum exceeds ``stop``."""
     n=len(indptr)-1
     mark = np.zeros(n, np.int64)
     cl = np.zeros(n, np.int64)
@@ -649,8 +650,13 @@ def evaluate_index(indptr, indices, p, rev, F, forb, key, theta, C, H, tau, b):
     lq = np.empty(n)
     sub = np.empty(n)
     out=np.empty(theta)
+    total=0.0
     for s in range(theta):
         out[s]=_sim_index(indptr,indices,p,rev,F,forb,mark,s+1,q,subkey(key,s),C,H,tau,b,lq,sub,cl,X)
+        total+=out[s]
+        if total>stop:
+            out[:]=np.inf
+            break
     return out
 
 # ----------------------------------------------- source-integrated greedy (one-shot baseline) ---
@@ -834,6 +840,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
     rev = revmap(indptr, indices) if policy == 7 else noplan
     noarr = np.zeros(0)
     C, H = noarr, noarr
+    last_price, last_r = 0.0, 0.0
     nomark = np.zeros(n, np.int64)
     expo = np.zeros(n, np.bool_)
     while len(front) > 0 and t < max_rounds:
@@ -885,17 +892,39 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                             if m < best - 1e-12:
                                 best, c_kind, c_tau = m, 1, tj
                     if classes & 8:
-                        price = 0.125
-                        while price < n:
-                            price *= 2
-                            H1 = np.zeros(n)
-                            C1 = price_index(indptr, indices, p, rev, forb, price, 1000, H1)
-                            if 1.0 + H1.max() < 0.5 * price and best < np.inf:
-                                break  # no vertex is worth this price
-                            for r in (0.5, 1.0):
-                                m = evaluate_index(indptr, indices, p, rev, F, forb, pk, te, C1, H1, r * price, left).mean()
-                                if m < best - 1e-12:
-                                    best, c_kind, c_tau, c_C, c_H = m, 2, r * price, C1, H1
+                        # Candidates are abandoned as soon as they are known to be worse than the best one, or than last
+                        # round's choice, which is evaluated first. The result is the same as with full evaluation.
+                        cap = np.inf
+                        Cp, Hp = noarr, noarr
+                        if last_price > 0:
+                            Hp = np.zeros(n)
+                            Cp = price_index(indptr, indices, p, rev, forb, last_price, 1000, Hp)
+                            cap = evaluate_index(indptr, indices, p, rev, F, forb, pk, te, Cp, Hp, last_r * last_price, left).mean()
+                        best0 = best
+                        for attempt in range(2):
+                            price = 0.125
+                            seen = best0 < np.inf
+                            c_price, c_r = 0.0, 0.0
+                            while price < n:
+                                price *= 2
+                                if price == last_price:
+                                    C1, H1 = Cp, Hp
+                                else:
+                                    H1 = np.zeros(n)
+                                    C1 = price_index(indptr, indices, p, rev, forb, price, 1000, H1)
+                                if 1.0 + H1.max() < 0.5 * price and seen:
+                                    break  # no vertex is worth this price
+                                for r in (0.5, 1.0):
+                                    m = evaluate_index(indptr, indices, p, rev, F, forb, pk, te, C1, H1, r * price, left, min(best, cap) * te + 1e-6).mean()
+                                    seen = True
+                                    if m < best - 1e-12:
+                                        best, c_kind, c_tau, c_C, c_H = m, 2, r * price, C1, H1
+                                        c_price, c_r = price, r
+                            if best <= cap + 1e-9:
+                                break
+                            cap = np.inf  # last round's price is no longer on the grid: evaluate again without it
+                        if c_price > 0:
+                            last_price, last_r = c_price, c_r
                     old = _evaluate(indptr, indices, p, rev, F, forb, hk, te, kind, P, w, tau, C, H, left)
                     new = _evaluate(indptr, indices, p, rev, F, forb, hk, te, c_kind, P1, w1, c_tau, c_C, c_H, left)
                     nsamp += 2 * te
