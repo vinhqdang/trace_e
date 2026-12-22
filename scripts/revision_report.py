@@ -130,6 +130,11 @@ def pool(D, A, B):
     return stats.pooled([np.mean([(X[B][j] - X[A][j]) / X["none"][j].mean() for j in range(len(c["budgets"]))], axis=0) for c, X, _ in D])
 
 
+def level(D, p):
+    """Remaining spread as a share of the spread without blocking, averaged over budgets and networks."""
+    return float(np.mean([np.mean([X[p][j].mean() / X["none"][j].mean() for j in range(len(c["budgets"]))]) for c, X, _ in D]))
+
+
 def star_p(p):
     return "^{***}" if p < .001 else "^{**}" if p < .01 else "^{*}" if p < .05 else ""
 
@@ -150,6 +155,12 @@ def part_main():
         k = [(y, x) for y in Z for x in fam]
         for (y, x), h in zip(k, stats.holm([Z[y][x]["p"] for y, x in k])):
             Z[y][x]["holm"] = float(h)
+    LV = {(m, r): {x: level([d for d in D if is_model(d[0], m, r)], x) for x in PRIMARY + SECOND + ("deferI",)} for m, r in Z}
+    REP["main_levels"] = {f"{m}{r}": v for (m, r), v in LV.items()}
+    SPARSE = ("powergrid", "euroroad", "gnutella08")
+    REP["main_by_group"] = {f"{m}{r}": {g: {x: pool(Q, "deferI", x) for x in PRIMARY} for g, Q in (("three", [d for d in D if is_model(d[0], m, r) and d[0]["network"] in SPARSE]),
+                                                                                                    ("others", [d for d in D if is_model(d[0], m, r) and d[0]["network"] not in SPARSE])) if Q} for m, r in Z}
+    REP["main_by_net"] = {f"{m}{r}": {d[0]["network"]: {x: float(100 * (level([d], x) - level([d], "deferI"))) for x in PRIMARY} for d in D if is_model(d[0], m, r)} for m, r in Z}
     REP["main_pooled"] = {f"{m}{r}": v for (m, r), v in Z.items()}
     show = [x for x in MODELS if (x[0], x[1]) in Z]
     cell = lambda v: f"${pct(v['mean'])}{star_p(v['holm'])}$ $[{pct(v['lo'])},\\,{pct(v['hi'])}]$"
@@ -158,6 +169,9 @@ def part_main():
         if x == SECOND[0]:
             rows.append("\\hline")
         rows.append(("\\up " if x == SECOND[0] else "") + POL[x] + " & " + " & ".join(cell(Z[m, r][x]) for m, r, _ in show))
+    rows.append("\\hline")
+    for i, x in enumerate(PRIMARY):
+        rows.append(("\\up " if not i else "") + f"remaining spread, relative to {POL[x]} & " + " & ".join(f"${pct(LV[m, r]['deferI'] / LV[m, r][x] - 1, 0)}\\%$" for m, r, _ in show))
     tex("main_pooled", tabular("l" + "r" * len(show), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in show), rows))
     f, ax = plt.subplots(1, len(show), figsize=(7.2, 2.1), sharey=True, squeeze=False)
     lab = [("sig", "SIG (2026)"), ("best1", "best one-shot plan"), ("shi", r"$k$-R / $\alpha$-T"), ("commit", "COMMIT"), ("ag", "AG"), ("gr", "GR")]
