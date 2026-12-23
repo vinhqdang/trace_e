@@ -15,7 +15,7 @@ Given $G$, $p$, $S$ and a budget $b\in\mathbb N$, the influence minimization pro
 \end{equation}
 \end{definition}
 
-\noindent \citet{xie2023} show that Problem~\eqref{eq:imin} is NP-hard and hard to approximate within any constant factor unless P$=$NP, and that $\FF$ is not supermodular under the IC model, so the $(1-1/e)$ guarantee available for influence \emph{maximization} \citep{kempe2003} does not transfer.
+\noindent \citet{xie2023} show that Problem~\eqref{eq:imin} is NP-hard and hard to approximate within any constant factor unless P$=$NP, and that $\FF$ is not supermodular under the independent cascade model, so the $(1-1/e)$ guarantee available for influence \emph{maximization} \citep{kempe2003} does not transfer.
 
 In the adaptive problem the decision maker observes, at the start of round $t$, the sets $N_0=S,N_1,\dots,N_t$ of vertices activated so far, but not which edges are live. Let $h_t=(N_0,\dots,N_t)$ be this history, $A_t=\bigcup_{s\le t}N_s$ the active set and $F_t=N_t$ the \emph{frontier}, the vertices whose attempts take place next.
 

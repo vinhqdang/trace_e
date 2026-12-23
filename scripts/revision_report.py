@@ -626,12 +626,6 @@ def part_sensitivity():
 
 def part_benders():
     T = pd.DataFrame(json.load(open(os.path.join(OUT, "benders.json"))))
-    rows = []
-    for x, z in T.groupby("network", sort=False):
-        s = lambda k, base="test_none": pct(1 - z[k].sum() / z[base].sum())
-        gap = (z.saa_ag - z.saa_opt) / z.saa_none.clip(lower=1e-9)
-        rows.append(f"{NET[x]} & {int(z.optimal.sum())}/{len(z)} & {z.sec.median():.1f} & {z.sec_deferI.median():.2f} & {pct(gap[z.optimal].mean())} & {s('test_ag')} & {s('test_gr')} & {s('test_benders')} & {s('test_nopush_benders')} & {s('test_nopush')} & {s('test_deferI')} & {s('test_deferI_benders')}")
-        REP.setdefault("benders", {})[x] = dict(solved=int(z.optimal.sum()), n=len(z), sec=float(z.sec.median()), secD=float(z.sec_deferI.median()), gap=float(gap[z.optimal].mean()), **{k: float(1 - z[k].sum() / z.test_none.sum()) for k in z if k.startswith("test_")})
     C = {}
     U = T.groupby(["network", "r0", "inst"], sort=False)[[k for k in T if k.startswith("test_")]].mean().reset_index()  # budgets share a seed set: one value per seed set
     pair = [("test_benders", "test_ag"), ("test_deferI", "test_benders"), ("test_nopush", "test_benders"), ("test_deferI_benders", "test_deferI"), ("test_nopush_benders", "test_nopush")]
@@ -640,6 +634,13 @@ def part_benders():
         for x, h in zip(C[f"{a}|{b}"], stats.holm([v["p"] for v in C[f"{a}|{b}"].values()])):
             C[f"{a}|{b}"][x]["holm"] = float(h)
     REP["benders_contrasts"] = {k: {x: {q: float(w) for q, w in v.items()} for x, v in d.items()} for k, d in C.items()}
+    mk = lambda k, x: f"${star_p(C[k][x]['holm'])}$" if star_p(C[k][x]["holm"]) else ""
+    rows = []
+    for x, z in T.groupby("network", sort=False):
+        s = lambda k, base="test_none": pct(1 - z[k].sum() / z[base].sum())
+        gap = (z.saa_ag - z.saa_opt) / z.saa_none.clip(lower=1e-9)
+        rows.append(f"{NET[x]} & {int(z.optimal.sum())}/{len(z)} & {z.sec.median():.1f} & {z.sec_deferI.median():.2f} & {pct(gap[z.optimal].mean())} & {s('test_ag')}{mk('test_benders|test_ag', x)} & {s('test_gr')} & {s('test_benders')} & {s('test_nopush_benders')} & {s('test_nopush')}{mk('test_nopush|test_benders', x)} & {s('test_deferI')}{mk('test_deferI|test_benders', x)} & {s('test_deferI_benders')}")
+        REP.setdefault("benders", {})[x] = dict(solved=int(z.optimal.sum()), n=len(z), sec=float(z.sec.median()), secD=float(z.sec_deferI.median()), gap=float(gap[z.optimal].mean()), **{k: float(1 - z[k].sum() / z.test_none.sum()) for k in z if k.startswith("test_")})
     tex("benders", tabular("lrrrrrrrrrrr", r" & & \multicolumn{2}{c}{seconds} & AG gap & \multicolumn{3}{c}{prevented, one-shot (\%)} & \multicolumn{4}{c}{prevented, adaptive (\%)} \\" "\n" r"Network & solved & exact & DEFER & (\%) & AG & GR & exact & exact+P & DEFER-P & DEFER & exact+DEFER", rows))
 
 

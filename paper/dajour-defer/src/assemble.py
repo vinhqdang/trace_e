@@ -18,8 +18,8 @@ for m in re.finditer(r"\\cite\w*(?:\[[^\]]*\])*\{([^}]*)\}", body):
 miss, unused = [k for k in order if k not in bib], [k for k in bib if k not in order]
 print("refs", len(order), "missing", miss, "unused", unused)
 os.makedirs(os.path.join(P, "package"), exist_ok=True)
-full = r("head.tex") + "\n" + body + "\n\\begin{thebibliography}{99}\n\\providecommand{\\natexlab}[1]{#1}\n\\providecommand{\\url}[1]{\\texttt{#1}}\n" + "\n".join(bib[k] for k in order if k in bib) + "\n\\end{thebibliography}\n\n\\end{document}\n"
-open(os.path.join(P, "defer_dajour.tex"), "w", encoding="utf8").write(re.sub(r"%%REPO-(BEGIN|END)\n", "", full))
+full = r("head.tex") + "\n" + body + "\n\\clearpage\n\\begin{thebibliography}{99}\n\\providecommand{\\natexlab}[1]{#1}\n\\providecommand{\\url}[1]{\\texttt{#1}}\n" + "\n".join(bib[k] for k in order if k in bib) + "\n\\end{thebibliography}\n\n\\end{document}\n"
+open(os.path.join(P, "defer_dajour.tex"), "w", encoding="utf8").write(re.sub(r"%%REPO-BEGIN\n|%%REPO-END", "", full))
 a, b = full.index("\\author[a]"), full.index("\\begin{abstract}")
 bl = full[:a] + full[b:]
 a = bl.index("\\section*{CRediT"); b = bl.index("\\section*", a + 5)
