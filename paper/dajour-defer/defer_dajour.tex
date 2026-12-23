@@ -572,7 +572,7 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 
 \paragraph{Sensitivity to one network} On the Internet topology a constant probability with the prescribed $R_0$ is so small that fewer than two vertices are reached without blocking, and percentages of such a spread are noisy. Without this network the primary conclusions are the same (Table~\ref{tab:main-noas}): the gain over SIG is $4.0$, $6.8$ and $10.9$ pp and the gain over BEST-1 $1.5$, $2.2$ and $3.0$ pp in the supercritical models.
 
-\paragraph{Equal sampling effort} One could suspect that DEFER is better only because it draws more samples in total than a one-shot plan. Table~\ref{tab:equal} gives AG and GR as many samples as the most demanding DEFER run on the same instance, on average about $14{,}700$ instead of $1000$ at $R_0=1.5$. The larger sample does not improve AG measurably ($0.4$ and $0.3$ pp, intervals containing zero), and the advantage of DEFER is unchanged: $12.9$ pp over AG-E and $6.1$ pp over GR-E at $R_0=1.5$. The limit of a one-shot plan here is that it is made before the cascade is seen, not that it is estimated badly. @@EFFORT@@
+\paragraph{Equal sampling effort} One could suspect that DEFER is better only because it draws more samples in total than a one-shot plan. Table~\ref{tab:equal} gives AG and GR as many samples as the most demanding DEFER run on the same instance, on average about $14{,}700$ instead of $1000$ at $R_0=1.5$. The larger sample does not improve AG measurably ($0.4$ and $0.3$ pp, intervals containing zero), and the advantage of DEFER is unchanged: $12.9$ pp over AG-E and $6.1$ pp over GR-E at $R_0=1.5$. The limit of a one-shot plan here is that it is made before the cascade is seen, not that it is estimated badly. The same holds for the stronger references (Table~\ref{tab:effort}): with $20{,}000$ samples and $65{,}536$ targets BEST-1 is not better than with the standard numbers, and DEFER remains $2.3$ pp ($R_0=1.2$) and $6.2$ pp ($R_0=1.5$) ahead of it.
 
 \begin{table}[t]
 \centering
@@ -592,7 +592,7 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 \resizebox{\textwidth}{!}{\input{tables/rivals}}
 \end{table}
 
-@@TOL@@
+The $\alpha$-T policy of the primary analysis scales its tolerance by the initial expected spread and therefore always acts in round $0$. Table~\ref{tab:tolerance} (\ref{ec:tables}) adds the original rule, whose tolerance is a share of the reachable vertices, with seven tolerances on all $150$ settings. It waits too long: the best of the seven, chosen in hindsight for every setting, is $12.7$--$37.3$ pp behind DEFER. If the best of all nine rules, the seven tolerances and the two policies of the primary analysis, is chosen in hindsight for every setting, DEFER is still $2.6$--$5.2$ pp better, significantly in every model except the weighted cascade. Single settings confirm this: DEFER is significantly better than this best rule in $39$ settings and worse in none.
 
 @@REGIME@@
 
@@ -642,7 +642,7 @@ The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting o
 \resizebox{\textwidth}{!}{\input{tables/sens_theta}}
 \end{table}
 
-\paragraph{Test margin and components} Table~\ref{tab:sens-variant} compares variants of the algorithm. Changing the margin $\kappa$, starting without a one-shot plan or adding all other classes of challengers changes the result by at most $1.2$ pp on average, and no variant differs significantly from DEFER. The three networks also show what the price policies contribute. On p2p-Gnutella08 they raise the prevented spread from $71.3\%$ (DEFER-P, which only defers and re-plans) to $82.5\%$, on the power grid they make little difference, and on LastFM-Asia they lower it from $86.9\%$ to $82.6\%$. The mean advantage of $2.5$ pp over DEFER-P is not significant here. In the main benchmark, with ten networks, it is significant only for heterogeneous probabilities (Table~\ref{tab:main-pooled}). Deferral with re-planning and price policies thus both contribute, and which matters more depends on the network. The estimator of the shadow price in the old rule DEFER-L has little influence (Table~\ref{tab:shadow} in Appendix~\ref{ec:tables}).
+\paragraph{Test margin and components} Table~\ref{tab:sens-variant} compares variants of the algorithm. Changing the margin $\kappa$, starting without a one-shot plan or adding all other classes of challengers changes the result by at most $1.2$ pp on average, and no variant differs significantly from DEFER. The three networks also show what the price policies contribute. On p2p-Gnutella08 they raise the prevented spread from $71.3\%$ (DEFER-P, which only defers and re-plans) to $82.5\%$, on the power grid they make little difference, and on LastFM-Asia they lower it from $86.9\%$ to $82.6\%$. The mean advantage of $2.5$ pp over DEFER-P is not significant here. In the main benchmark, with ten networks, it is significant only for heterogeneous probabilities (Table~\ref{tab:main-pooled}). Deferral with re-planning and price policies thus both contribute, and which matters more depends on the network. The estimator of the shadow price in the old rule DEFER-L has little influence (Table~\ref{tab:shadow} in \ref{ec:tables}).
 
 \begin{table}[t]
 \centering
@@ -834,6 +834,20 @@ One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are
 \caption{Estimators of the shadow price in the local rule DEFER-L: spread prevented (in percent) and paired differences with $95\%$ intervals; $R_0=1.5$, $b=20$. The first row is the rule of Section~\ref{sec:pushdown}. Holm correction over the eight tests; none is significant.}\label{tab:shadow}
 \footnotesize
 \resizebox{\textwidth}{!}{\input{tables/shadow}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{One-shot plans with more samples ($20{,}000$ for AG, GR and the choice among the plans, $65{,}536$ targets for SIG): paired differences in percentage points with $95\%$ intervals; networks and budget as in Table~\ref{tab:equal}. Holm correction over the eight tests.}\label{tab:effort}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/effort}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{The $\alpha$-T policy with its original scaling: additional spread prevented by DEFER in percentage points with $95\%$ intervals, pooled over ten networks and three budgets. The nine rules are the seven tolerances, $k$-R with $b/3$ per round and the pre-specified $\alpha$-T policy. Holm correction over the $40$ tests of the first eight rows and separately over the five tests of the last row.}\label{tab:tolerance}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/tolerance}}
 \end{table}
 
 @@MOREB@@
