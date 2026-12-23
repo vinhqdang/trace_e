@@ -49,8 +49,9 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
 * Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two; 20270224 for the sample-size study of SIG; 5 for the scalability study); the generated
   networks of the synthetic suite use `net_seed` 101 and 102.
-* The stored files of the main benchmark charge DEFER only for the AG plan in runs where AG won the choice among the three
-  one-shot plans. `full_cost` in `scripts/revision_report.py` adds the missing planning samples and time; new runs record them directly.
+* The stored files of the main benchmark and of the suites `sensitivity`, `rivals`, `synthetic`, `robustness` and `shadow` charge DEFER only for the AG plan in runs where AG won the choice among the three
+  one-shot plans. `full_cost` in `scripts/revision_report.py` adds the missing planning samples and time for DEFER in the
+  main benchmark, the only one of these suites whose times are reported; new runs record them directly.
   Spreads are not affected.
 * Solver (decomposition study): HiGHS through `scipy.optimize.milp`, 60 s limit per instance, relative gap 0.
 * The suite definitions, including the primary analysis, were committed before the reported runs. Pilot runs used master
