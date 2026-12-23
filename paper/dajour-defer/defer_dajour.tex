@@ -464,7 +464,7 @@ Let $p_i=p>0$ for all $i$, let $b\le\Delta$ and let $N\sim\mathrm{Binomial}(\Del
 Consequently waiting cannot beat immediate blocking if the budget covers all exposed gateways ($b\ge\Delta$) or if the expected number of children to protect per gateway is at least one ($cp\ge1$). With unequal probabilities, blocking the $b$ likeliest gateways saves $(1+cr)\sum_{i\le b}p_{(i)}$, waiting saves at most $r\min\{c\sum_ip_i,\,b\}$, and the same two conclusions hold with $\Delta/b$ replaced by $\sum_ip_i/\sum_{i\le b}p_{(i)}$ and $p$ replaced by the mean of the $b$ largest $p_i$. If $b>\Delta$, blocking all gateways saves everything that is behind them, and waiting cannot save more.
 \end{proposition}
 
-In this stylized instance four quantities enter the bound on the gain from deferral: the number of simultaneously exposed alternatives relative to the budget ($\Delta/b$, large is good), the activation probability of each (small is good), the demand that an activated gateway creates (its fan-out $c$), and the length of the process behind them ($r$, large is good; for $c=1$ and $r=1$ the factor $cr/(1+cr)$ is only $1/2$). The effect of fan-out is not monotone. While the expected number of exposed children $c\Delta p$ is well below the budget, a larger $c$ only makes the region behind a gateway larger, and waiting gains slightly. Once $c\Delta p$ is comparable to $b$, the children compete for the budget and the advantage falls like $1/(cp)$. For $\Delta=100$, $b=10$, $p=0.01$ and $r=10$, the exact ratio is $9.1$, $9.5$, $9.5$ and $6.6$ for $c=1$, $2$, $3$ and $9$. A frontier that touches many unlikely alternatives thus favors waiting; a likely gateway with many children, a hub, favors blocking it now, since reacting after it is active would require blocking all of its children. This suggests, but does not prove, that sparse networks without hubs gain more from deferral than hub-dominated ones. Section~\ref{sec:exp-regime} examines the question.
+In this stylized instance four quantities enter the bound on the gain from deferral: the number of simultaneously exposed alternatives relative to the budget ($\Delta/b$, large is good), the activation probability of each (small is good), the demand that an activated gateway creates (its fan-out $c$), and the length of the process behind them ($r$, large is good; for $c=1$ and $r=1$ the factor $cr/(1+cr)$ is only $1/2$). The effect of fan-out is not monotone. While the expected number of exposed children $c\Delta p$ is well below the budget, a larger $c$ only makes the region behind a gateway larger, and waiting gains slightly. Once $c\Delta p$ is comparable to $b$, the children compete for the budget and the advantage falls like $1/(cp)$. For $\Delta=100$, $b=10$, $p=0.01$ and $r=10$, the exact ratio is $9.1$, $9.5$, $9.5$ and $6.6$ for $c=1$, $2$, $3$ and $9$. A frontier that touches many unlikely alternatives thus favors waiting; a likely gateway with many children, a hub, favors blocking it now, since reacting after it is active would require blocking all of its children. This suggests, but does not prove, that sparse networks without hubs gain more from deferral than hub-dominated ones. Section~\ref{sec:exp-regime} examines the question; the data there do not confirm the suggestion.
 
 \paragraph{A local rule and why it fails} A simpler way to defer is to decide vertex by vertex. DEFER-L prices a unit of budget at $\lambda_t$, the marginal saving of the last pick of the current greedy plan (the rule is switched off if greedy picks fewer than $b_t$ vertices), and blocks an exposed planned vertex $v$ with $c_v$ inactive out-neighbors only if $q_v(c_v+1/\lambda_t)\ge1$; otherwise it waits.
 
@@ -594,7 +594,19 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 
 The $\alpha$-T policy of the primary analysis scales its tolerance by the initial expected spread and therefore always acts in round $0$. Table~\ref{tab:tolerance} (\ref{ec:tables}) adds the original rule, whose tolerance is a share of the reachable vertices, with seven tolerances on all $150$ settings. It waits too long: the best of the seven, chosen in hindsight for every setting, is $12.7$--$37.3$ pp behind DEFER. If the best of all nine rules, the seven tolerances and the two policies of the primary analysis, is chosen in hindsight for every setting, DEFER is still $2.6$--$5.2$ pp better, significantly in every model except the weighted cascade. Single settings confirm this: DEFER is significantly better than this best rule in $39$ settings and worse in none.
 
-@@REGIME@@
+\subsection{Network structure and regime}\label{sec:exp-regime}
+
+Synthetic networks separate structure from size. We use six families with about $1000$ vertices: a square grid ($32\times32$), a random recursive tree, a small-world network (degree $4$, rewiring probability $0.1$), a random geometric graph (mean degree $6$), an Erd\H{o}s--R\'enyi graph (mean degree $4$) and a scale-free network (preferential attachment with two links per new vertex). Each family has two networks; probabilities are uniform with $R_0\in\{0.9,1.2,1.5,2.0\}$, five seeds are drawn at random, and budgets are $5$, $10$ and $20$, which gives $144$ settings with $60$ seed sets each.
+
+\paragraph{Overall result} Against SIG, DEFER is significantly better in $35$ settings and against the policies of \citet{shi2019} in $55$; it is significantly worse in none (Table~\ref{tab:synthetic} in \ref{ec:tables}). The mean differences are $4.0$ and $6.2$ pp and grow with $R_0$. Against BEST-1 the mean gain is only $0.9$ pp, and it is significant in $5$ settings, on random trees and scale-free networks, with a maximum of $8.0$ pp. On these networks most of the improvement over the most recent method is thus already obtained by choosing among three one-shot plans. Pure deferral is almost as good as the full algorithm: compared with DEFER-P, DEFER is significantly better in one setting and significantly worse in five, by at most $1.2$ pp.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_synthetic.pdf}
+\caption{Synthetic networks: additional spread prevented by DEFER compared with BEST-1, in percentage points, averaged over two networks per family. Asterisks: number of the two networks with a significant difference (Holm correction over $144$ settings).}\label{fig:synthetic}
+\end{figure}
+
+\paragraph{Does structure predict the gain?} Section~\ref{sec:pushdown} suggested that sparse networks without hubs gain more from waiting than networks with hubs. The data do not confirm this. The scale-free networks, which have the strongest hubs, have the largest mean gain ($1.8$ pp), followed by the Erd\H{o}s--R\'enyi graphs ($1.4$ pp), while the other four families gain less than $0.8$ pp. The largest gain in a single setting occurs on a random tree at $R_0=2.0$ with the smallest budget (Figure~\ref{fig:synthetic}). In an exploratory regression of the $144$ gains on five standardized predictors (exposed alternatives per unit of budget, activation probability, degree heterogeneity, clustering and cascade size) every $95\%$ interval contains zero, and the predictors explain $15\%$ of the variance (Table~\ref{tab:structure}). The quantities of Proposition~\ref{prop:structure} are therefore conditions for gateway instances and not a rule for choosing a method on a given network. The practical rule that the data support is simpler: the gain is close to zero when the budget suffices to stop the cascade early, as for $b=20$ and $R_0\le1.2$, and otherwise has to be estimated by simulation, which the held-out comparison of DEFER does as part of the algorithm.
 
 \subsection{Violated model assumptions}\label{sec:exp-robust}
 
@@ -857,6 +869,20 @@ One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are
 \caption{The $\alpha$-T policy with its original scaling: additional spread prevented by DEFER in percentage points with $95\%$ intervals, pooled over ten networks and three budgets. The nine rules are the seven tolerances, $k$-R with $b/3$ per round and the pre-specified $\alpha$-T policy. Holm correction over the $40$ tests of the first eight rows and separately over the five tests of the last row.}\label{tab:tolerance}
 \footnotesize
 \resizebox{\textwidth}{!}{\input{tables/tolerance}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Synthetic networks: number of the $144$ settings with a significant difference after Holm correction and at a false discovery rate of $5\%$, and size of the differences. Format as in Table~\ref{tab:main-tally}.}\label{tab:synthetic}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/synthetic_tally}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Exploratory regression of the gain of DEFER over BEST-1 (in percentage points) on properties of the synthetic networks: coefficients per standard deviation, bootstrap intervals over combinations of family and $R_0$, and rank correlations.}\label{tab:structure}
+\footnotesize
+\input{tables/structure}
 \end{table}
 
 @@MOREB@@
