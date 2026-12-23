@@ -515,7 +515,22 @@ The experiments answer six questions. How close is DEFER to the best possible ad
 \caption{Empirical networks. $\langle k^2\rangle/\langle k\rangle^2$ measures degree heterogeneity (it is $1$ for equal degrees); clustering is the average local coefficient; modularity is that of a Louvain partition.}\label{tab:networks}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/networks}}
+\fittable{\begin{tabular}{@{}lrrrrrrr@{}}
+\hline
+\up Network & $n$ & $m$ & mean deg. & max deg. & $\langle k^2\rangle/\langle k\rangle^2$ & clustering & modularity \\
+\hline
+\up power-grid & 4,941 & 6,594 & 2.7 & 19 & 1.5 & 0.08 & 0.94 \\
+euroroad & 1,174 & 1,417 & 2.4 & 10 & 1.2 & 0.02 & 0.88 \\
+ca-GrQc & 5,241 & 14,484 & 5.5 & 81 & 3.1 & 0.53 & 0.86 \\
+ca-HepTh & 9,875 & 25,973 & 5.3 & 65 & 2.4 & 0.47 & 0.77 \\
+LastFM-Asia & 7,624 & 27,806 & 7.3 & 216 & 3.5 & 0.22 & 0.82 \\
+p2p-Gnutella08 & 6,301 & 20,777 & 6.6 & 97 & 2.7 & 0.01 & 0.47 \\
+email-Eu-core & 986 & 16,064 & 32.6 & 345 & 2.3 & 0.41 & 0.42 \\
+wiki-Vote & 7,115 & 100,762 & 28.3 & 1,065 & 5.1 & 0.14 & 0.42 \\
+ego-Facebook & 4,039 & 88,234 & 43.7 & 1,045 & 2.4 & 0.61 & 0.83 \\
+Internet-AS & 22,963 & 48,436 & 4.2 & 2,390 & 62.0 & 0.23 & 0.66 \\
+\hline
+\end{tabular}}
 \end{table}
 
 \paragraph{Activation probabilities} The probability models are chosen to cover small and large cascades. In the \emph{constant} model all edges have the same probability, set so that $R_0:=p\,(\langle k^2\rangle/\langle k\rangle-1)$ (with $\langle k\rangle$ the mean degree and $\langle k^2\rangle$ the mean squared degree), the mean number of further activations caused by a vertex that was reached along a random edge, equals $0.8$ (subcritical), $1.2$ or $1.5$ (supercritical). In the \emph{heterogeneous} model every directed edge has its own probability, drawn from a Beta distribution whose mean is the constant value for $R_0=1.5$ and whose parameters sum to two, so that most edges are much weaker or much stronger than the mean. In the \emph{weighted cascade} model $p(u,v)=1/\deg(v)$, the setting of most of the influence minimization literature. Fixing $R_0$ instead of $p$ makes networks of different density comparable.
@@ -549,7 +564,25 @@ Table~\ref{tab:trees} shows that DEFER is close to optimal here. Summed over all
 \caption{Trees with one seed: mean spread without blocking, lower bound for every adaptive policy (Theorem~\ref{thm:price}), mean spread of each method, and excess over the bound, averaged over three budgets. Values slightly below the bound are possible because the spread is estimated from $40$ cascades per seed and the bound refers to the expectation.}\label{tab:trees}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\fittable{\input{tables/trees}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\hline
+\up  & & & lower & \multicolumn{5}{c}{mean spread} & \multicolumn{2}{c}{above bound (\%)} \\
+Tree & $p$ & none & bound & SIG & BEST-1 & $k$-R & DEFER-P & DEFER & BEST-1 & DEFER \\
+\hline
+\up random recursive & 0.5 & 13.4 & 1.40 & 5.87 & 5.87 & 2.37 & 1.40 & 1.41 & 318 & $0$ \\
+random recursive & 0.7 & 71.1 & 2.50 & 27.76 & 27.76 & 3.81 & 2.46 & 2.45 & 1011 & $-2$ \\
+random recursive & 0.9 & 628.6 & 3.81 & 213.55 & 213.55 & 6.81 & 3.85 & 3.84 & 5509 & $1$ \\
+preferential & 0.5 & 56.3 & 2.73 & 23.07 & 23.06 & 4.01 & 2.77 & 2.77 & 746 & $2$ \\
+preferential & 0.7 & 229.7 & 3.13 & 81.60 & 81.60 & 4.57 & 3.19 & 3.19 & 2505 & $2$ \\
+preferential & 0.9 & 984.3 & 3.93 & 336.65 & 336.65 & 7.55 & 3.91 & 3.91 & 8470 & $-1$ \\
+spanning tree, power-grid & 0.5 & 5.6 & 1.00 & 2.97 & 2.97 & 1.74 & 1.03 & 1.03 & 197 & $3$ \\
+spanning tree, power-grid & 0.7 & 18.4 & 1.81 & 8.53 & 8.50 & 2.98 & 1.95 & 1.97 & 369 & $9$ \\
+spanning tree, power-grid & 0.9 & 195.1 & 6.11 & 67.41 & 67.41 & 8.64 & 6.39 & 6.39 & 1003 & $5$ \\
+spanning tree, euroroad & 0.5 & 4.5 & 0.83 & 2.36 & 2.35 & 1.48 & 0.83 & 0.82 & 185 & $0$ \\
+spanning tree, euroroad & 0.7 & 14.2 & 2.10 & 6.85 & 6.87 & 3.41 & 2.35 & 2.33 & 228 & $11$ \\
+spanning tree, euroroad & 0.9 & 93.6 & 6.91 & 37.36 & 37.36 & 9.14 & 7.42 & 7.28 & 441 & $5$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \subsection{Main comparison on empirical networks}\label{sec:defer-experiments}
@@ -563,7 +596,29 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 \caption{Additional spread prevented by DEFER in percentage points of the spread without blocking, pooled over ten networks and three budgets, with $95\%$ intervals. The first three rows are the primary analysis (Holm correction over its $15$ tests), the next five the secondary one (Holm over $25$ tests). $^{*}$, $^{**}$, $^{***}$: adjusted $p<0.05$, $0.01$, $0.001$. The last block compares the mean remaining spread.}\label{tab:main-pooled}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/main_pooled}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up DEFER vs & Weighted cascade & $R_0=0.8$ & $R_0=1.2$ & $R_0=1.5$ & het., $R_0=1.5$ \\
+\hline
+\up SIG & $0.2$ $[-0.6,\,1.0]$ & $2.5^{*}$ $[0.9,\,4.5]$ & $3.6^{***}$ $[2.8,\,4.4]$ & $6.1^{***}$ $[5.2,\,7.1]$ & $11.6^{***}$ $[9.7,\,13.8]$ \\
+BEST-1 & $0.2$ $[-0.1,\,0.6]$ & $0.3$ $[-0.2,\,1.0]$ & $1.4^{***}$ $[0.7,\,2.1]$ & $1.9^{***}$ $[1.4,\,2.6]$ & $2.7^{***}$ $[2.0,\,3.5]$ \\
+$k$-R/$\alpha$-T & $0.9$ $[-0.9,\,2.6]$ & $3.3^{***}$ $[1.3,\,5.2]$ & $2.8^{***}$ $[1.7,\,4.2]$ & $5.6^{***}$ $[3.4,\,8.7]$ & $3.5^{***}$ $[2.8,\,4.1]$ \\
+\hline
+\up AG & $0.7$ $[-0.5,\,2.0]$ & $1.5$ $[0.1,\,3.3]$ & $1.8^{***}$ $[1.0,\,2.7]$ & $3.4^{***}$ $[2.5,\,4.4]$ & $4.3^{***}$ $[3.6,\,5.1]$ \\
+GR & $0.5$ $[-0.8,\,2.0]$ & $0.7$ $[-0.4,\,1.9]$ & $1.5^{**}$ $[0.7,\,2.4]$ & $2.2^{***}$ $[1.3,\,3.1]$ & $2.8^{***}$ $[2.1,\,3.7]$ \\
+Proximity & $5.0^{***}$ $[3.5,\,6.5]$ & $2.9^{**}$ $[1.3,\,4.7]$ & $4.6^{***}$ $[3.4,\,5.9]$ & $7.1^{***}$ $[5.7,\,8.5]$ & $23.3^{***}$ $[21.1,\,25.7]$ \\
+COMMIT & $0.7$ $[-1.2,\,2.6]$ & $1.5$ $[-0.4,\,3.5]$ & $2.5^{***}$ $[1.4,\,3.8]$ & $5.4^{***}$ $[3.4,\,8.3]$ & $4.5^{***}$ $[3.6,\,5.3]$ \\
+DEFER-P & $0.2$ $[-0.1,\,0.4]$ & $0.1$ $[-0.5,\,0.6]$ & $0.5$ $[-0.1,\,1.0]$ & $0.8$ $[0.2,\,1.4]$ & $1.8^{***}$ $[1.1,\,2.6]$ \\
+\hline
+\up remaining spread, relative to SIG & $-0\%$ & $-8\%$ & $-14\%$ & $-21\%$ & $-57\%$ \\
+remaining spread, relative to BEST-1 & $-1\%$ & $-1\%$ & $-6\%$ & $-8\%$ & $-24\%$ \\
+remaining spread, relative to $k$-R/$\alpha$-T & $-2\%$ & $-11\%$ & $-12\%$ & $-19\%$ & $-29\%$ \\
+\hline
+\up effect size $d_z$, vs SIG & $0.02$ & $0.11$ & $0.31$ & $0.43$ & $0.45$ \\
+effect size $d_z$, vs BEST-1 & $0.06$ & $0.04$ & $0.15$ & $0.24$ & $0.29$ \\
+effect size $d_z$, vs $k$-R/$\alpha$-T & $0.04$ & $0.13$ & $0.18$ & $0.16$ & $0.32$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -579,7 +634,24 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 \caption{Comparisons in the $150$ single settings: number of settings with a significant difference in either direction, and median and range of the difference. The last two rows separate the effect of pure deferral with re-planning (DEFER-P) and of choosing among one-shot plans (BEST-1).}\label{tab:main-tally}
 \small
 \setlength{\tabcolsep}{5pt}
-\fittable{\input{tables/main_tally}}
+\fittable{\begin{tabular}{@{}lccccccc@{}}
+\hline
+\up  & \multicolumn{2}{c}{Holm, of 150} & \multicolumn{2}{c}{FDR, of 150} & \multicolumn{3}{c}{difference in saved spread (pp), effect} \\
+Comparison & better & worse & better & worse & median & range & $d_z$ \\
+\hline
+\up DEFER vs SIG & 34 & 0 & 48 & 0 & $2.1$ & $[-5.0,\,53.7]$ & $0.16$ \\
+DEFER vs BEST-1 & 6 & 0 & 17 & 0 & $0.1$ & $[-3.3,\,20.7]$ & $0.09$ \\
+DEFER vs $k$-R/$\alpha$-T & 40 & 0 & 47 & 0 & $1.5$ & $[-11.8,\,45.7]$ & $0.12$ \\
+DEFER vs AG & 16 & 0 & 22 & 0 & $0.8$ & $[-7.0,\,45.8]$ & $0.10$ \\
+DEFER vs GR & 5 & 0 & 12 & 0 & $0.4$ & $[-8.5,\,23.8]$ & $0.05$ \\
+DEFER vs Proximity & 39 & 0 & 51 & 0 & $3.6$ & $[-7.2,\,51.9]$ & $0.20$ \\
+DEFER vs COMMIT & 14 & 0 & 18 & 0 & $1.0$ & $[-17.6,\,45.3]$ & $0.11$ \\
+DEFER vs DEFER-P & 1 & 0 & 2 & 0 & $0.0$ & $[-4.2,\,13.2]$ & $0.00$ \\
+\hline
+\up DEFER-P vs BEST-1 & 5 & 0 & 14 & 0 & $0.0$ & $[-0.9,\,10.8]$ & $0.07$ \\
+BEST-1 vs SIG & 26 & 0 & 38 & 0 & $1.5$ & $[-5.8,\,44.8]$ & $0.13$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -599,7 +671,14 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 \caption{Equal sampling effort: DEFER compared with AG and GR and with their versions AG-E and GR-E that use as many samples as DEFER; $b=20$, five networks (power-grid, euroroad, ca-GrQc, LastFM-Asia, p2p-Gnutella08), constant probabilities. Entries in percentage points with $95\%$ intervals; Holm correction over seven tests for each $R_0$. The last column shows what the additional samples are worth to AG.}\label{tab:equal}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/equal}}
+\fittable{\begin{tabular}{@{}rrrrrr@{}}
+\hline
+\up $R_0$ & vs AG & vs AG-E & vs GR & vs GR-E & AG-E vs AG \\
+\hline
+\up 1.2 & $4.0^{***}$ $[2.3,\,5.9]$ & $3.4^{**}$ $[1.5,\,5.2]$ & $2.7^{*}$ $[1.0,\,4.6]$ & $2.9^{*}$ $[1.0,\,4.8]$ & $0.7$ $[-0.8,\,2.2]$ \\
+1.5 & $13.3^{***}$ $[11.0,\,15.6]$ & $13.1^{***}$ $[10.9,\,15.1]$ & $6.5^{***}$ $[4.0,\,8.9]$ & $5.8^{***}$ $[3.4,\,8.2]$ & $0.2$ $[-1.2,\,1.7]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \paragraph{Parameters of the adaptive competitors} The policies of \citet{shi2019} have a parameter, the installment or the tolerance. Table~\ref{tab:rivals} varies both at $R_0=1.5$ and $b=20$. DEFER is better than every version in the pooled comparison, by $10.6$ pp or more. On single networks a well-chosen installment can be better: on LastFM-Asia the $k$-R policy with $b/2$ or $b/3$ per round and the $\alpha$-T policy with $\alpha\le0.2$ prevent more than DEFER, by up to $4.3$ pp, and on ca-GrQc three versions do, by up to $0.8$ pp. No single parameter value is good on all networks. On euroroad every version prevents about half of the spread, and DEFER $98\%$.
@@ -609,7 +688,23 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 \caption{Spread prevented (in percent) by the adaptive policies of \citet{shi2019} with different parameters, by BEST-1 and by DEFER; constant probabilities, $R_0=1.5$, $b=20$. The $\alpha$-T rows use the pre-specified scaling. Last column: pooled difference with $95\%$ interval, Holm correction over ten tests.}\label{tab:rivals}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/rivals}}
+\fittable{\begin{tabular}{@{}lrrrrrr@{}}
+\hline
+\up Policy & ca-GrQc & euroroad & p2p-Gnutella08 & LastFM-Asia & power-grid & DEFER minus policy (pp) \\
+\hline
+\up BEST-1 & 81.0 & 89.1 & 67.8 & 83.0 & 97.3 & $4.9^{***}$ $[2.8,\,6.9]$ \\
+$k$-R, $b/2$ per round & 82.0 & 49.1 & 77.7 & 85.9 & 94.9 & $10.6^{***}$ $[8.6,\,12.6]$ \\
+$k$-R, $b/3$ per round & 77.8 & 50.3 & 76.8 & 86.9 & 93.4 & $11.5^{***}$ $[9.2,\,13.8]$ \\
+$k$-R, $b/5$ per round & 74.7 & 48.8 & 67.2 & 79.6 & 90.0 & $16.5^{***}$ $[13.9,\,19.1]$ \\
+$k$-R, $b/10$ per round & 61.6 & 44.4 & 58.1 & 70.5 & 82.8 & $25.0^{***}$ $[22.3,\,27.9]$ \\
+$\alpha$-T, $\alpha=0.02$ & 81.7 & 52.6 & 69.0 & 83.5 & 95.3 & $12.1^{***}$ $[10.1,\,14.2]$ \\
+$\alpha$-T, $\alpha=0.05$ & 81.6 & 52.5 & 69.0 & 83.5 & 94.8 & $12.3^{***}$ $[10.3,\,14.3]$ \\
+$\alpha$-T, $\alpha=0.1$ & 80.9 & 52.3 & 69.0 & 84.1 & 92.9 & $12.7^{***}$ $[10.7,\,14.7]$ \\
+$\alpha$-T, $\alpha=0.2$ & 79.9 & 51.9 & 69.0 & 84.8 & 87.2 & $14.0^{***}$ $[11.9,\,16.1]$ \\
+$\alpha$-T, $\alpha=0.4$ & 72.3 & 51.2 & 70.6 & 80.5 & 72.6 & $19.1^{***}$ $[16.6,\,21.5]$ \\
+DEFER & 81.2 & 98.0 & 82.5 & 82.6 & 98.3 &  \\
+\hline
+\end{tabular}}
 \end{table}
 
 The $\alpha$-T policy of the primary analysis scales its tolerance by the initial expected spread and therefore always acts in round $0$. Table~\ref{tab:tolerance} (\ref{ec:tables}) adds the original rule, whose tolerance is a share of the reachable vertices, with seven tolerances on all $150$ settings. It waits too long: the best of the seven, chosen in hindsight for every setting, is $12.7$--$37.3$ pp behind DEFER in the pooled comparison. If the best of all nine rules, the seven tolerances and the two policies of the primary analysis, is chosen in hindsight for every setting, DEFER is still significantly better, by $2.6$--$5.2$ pp, in every model except the weighted cascade ($0.6$ pp, not significant). Single settings confirm this: DEFER is significantly better than this best rule in $39$ settings and worse in none.
@@ -637,7 +732,28 @@ The controller plans with the independent cascade model, exact probabilities, co
 \caption{Violated assumptions: spread prevented (in percent) and paired differences with $95\%$ intervals; three networks, constant probabilities unless stated otherwise, $R_0=1.5$, $b=20$. Look-ahead: DEFER-P that also orders planned vertices one additional hop ahead (two hops for a delay of two rounds). Holm correction over the $75$ tests of this experiment, including those of DEFER-P and the look-ahead against BEST-1.}\label{tab:robustness}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\fittable{\input{tables/robustness}}
+\fittable{\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}rrrrrrr@{}}
+\hline
+\up  & \multicolumn{4}{c}{spread prevented (\%)} & \multicolumn{3}{c}{DEFER minus \dots\ (pp)} \\
+Violation & BEST-1 & DEFER-P & look-ahead & DEFER & SIG & BEST-1 & $k$-R \\
+\hline
+\up none (reference) & 82.7 & 85.4 & 83.5 & 87.8 & $9.1^{**}$ $[6.2,\,12.1]$ & $5.1$ $[2.2,\,8.4]$ & $2.1$ $[-1.0,\,5.3]$ \\
+assumed $p$ is 0.5 times the true $p$ & 78.5 & 79.7 & 79.2 & 82.2 & $5.1^{*}$ $[2.3,\,7.9]$ & $3.6^{*}$ $[1.5,\,5.8]$ & $-0.0$ $[-4.0,\,3.8]$ \\
+assumed $p$ is 2 times the true $p$ & 52.3 & 57.9 & 55.8 & 65.1 & $22.0^{**}$ $[17.6,\,26.5]$ & $12.8^{**}$ $[9.8,\,15.6]$ & $22.6^{**}$ $[17.6,\,27.6]$ \\
+lognormal error on every $p$ ($s=1$) & 75.7 & 76.7 & 75.7 & 77.0 & $3.1$ $[-1.2,\,7.6]$ & $1.3$ $[-2.4,\,4.9]$ & $-0.6$ $[-4.8,\,3.4]$ \\
+heterogeneous $p$, only the mean known & 80.3 & 84.0 & 80.3 & 87.2 & $10.0^{**}$ $[7.4,\,12.7]$ & $6.9^{**}$ $[3.7,\,10.2]$ & $6.0^{**}$ $[3.3,\,8.9]$ \\
+all edges correlated ($\rho=0.1$) & 51.8 & 54.1 & 51.8 & 53.4 & $7.6$ $[2.1,\,13.4]$ & $1.6$ $[-3.2,\,6.2]$ & $3.6$ $[-1.8,\,8.8]$ \\
+edges of one source correlated ($\rho=0.3$) & 77.6 & 82.4 & 77.3 & 84.0 & $8.7^{*}$ $[3.8,\,13.7]$ & $6.3$ $[1.9,\,10.9]$ & $5.5$ $[0.5,\,10.7]$ \\
+activations observed with prob.\ 0.8 & 82.7 & 84.8 & 83.3 & 83.9 & $5.2$ $[1.9,\,8.6]$ & $1.2$ $[-2.0,\,4.6]$ & $1.8$ $[-1.3,\,4.8]$ \\
+activations observed with prob.\ 0.5 & 82.7 & 81.4 & 82.8 & 80.5 & $1.8$ $[-1.9,\,5.5]$ & $-2.2$ $[-5.9,\,1.5]$ & $2.4$ $[-1.2,\,6.2]$ \\
+blocks effective after 1 extra round & 29.9 & 24.0 & 29.9 & 25.9 & $-20.2^{**}$ $[-24.0,\,-16.4]$ & $-4.0$ $[-7.1,\,-1.3]$ & $-22.1^{**}$ $[-25.3,\,-18.9]$ \\
+blocks effective after 2 extra rounds & 23.9 & 20.4 & 23.8 & 22.2 & $-16.6^{**}$ $[-19.9,\,-13.3]$ & $-1.7$ $[-4.1,\,0.4]$ & $-13.8^{**}$ $[-16.5,\,-11.2]$ \\
+20\% of edges failed, at random & 87.8 & 89.6 & 88.1 & 90.8 & $6.8^{**}$ $[3.8,\,10.2]$ & $3.0$ $[-0.2,\,6.7]$ & $4.6^{**}$ $[2.5,\,6.7]$ \\
+5\% of vertices failed, at random & 83.1 & 85.7 & 84.1 & 88.3 & $9.5^{**}$ $[6.3,\,12.9]$ & $5.2$ $[2.2,\,8.5]$ & $3.2$ $[0.3,\,6.1]$ \\
+20\% of vertices failed, at random & 84.2 & 87.4 & 84.5 & 89.8 & $11.7^{**}$ $[8.4,\,15.3]$ & $5.7^{**}$ $[2.7,\,8.8]$ & $7.4^{**}$ $[5.1,\,10.0]$ \\
+5\% of vertices failed, highest degree first & 36.1 & 39.6 & 36.5 & 34.4 & $9.5^{**}$ $[7.2,\,12.0]$ & $-1.8$ $[-3.8,\,0.1]$ & $5.2^{**}$ $[3.0,\,7.3]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \paragraph{Definitions} Lognormal errors multiply every probability by $\exp(sZ-s^2/2)$ with independent standard normal $Z$ and $s=1$, so that the mean is unchanged, and cut the result at $1$. Correlated transmission keeps every edge probability but couples the outcomes by a Gaussian copula with a common factor, shared by all edges (correlation $\rho=0.1$) or by the edges that leave the same vertex ($\rho=0.3$). Under incomplete observation each active vertex that has not been detected is detected with the given probability in every round; until then the controller plans as if it were inactive, although it transmits. Failed vertices and edges are removed before the cascade starts. The spread prevented is always relative to the spread without blocking under the same violation.
@@ -659,7 +775,15 @@ Table~\ref{tab:delay} shows that knowing the delay repairs much of the damage. D
 \caption{Delayed interventions with and without knowledge of the delay (in rounds): spread prevented and paired differences with $95\%$ intervals; same networks, seed sets and cascades as in Table~\ref{tab:robustness}. One-shot, known: the best of AG, GR, SIG and the delay-aware AG plan under the delayed dynamics. Holm correction over eight tests, including those against DEFER without knowledge of the delay, which are not shown.}\label{tab:delay}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/delay}}
+\fittable{\begin{tabular}{@{}rrrrrrrrr@{}}
+\hline
+\up  & \multicolumn{3}{c}{delay unknown (\%)} & \multicolumn{2}{c}{delay known (\%)} & \multicolumn{3}{c}{DEFER-D minus \dots\ (pp)} \\
+Delay & SIG & $k$-R & DEFER & one-shot & DEFER-D & SIG & $k$-R & one-shot, known \\
+\hline
+\up 1 & 46.0 & 48.0 & 25.9 & 63.6 & 65.2 & $19.2^{***}$ $[16.0,\,22.3]$ & $17.2^{***}$ $[14.1,\,20.6]$ & $1.6^{***}$ $[0.7,\,2.8]$ \\
+2 & 38.8 & 36.0 & 22.2 & 55.2 & 57.1 & $18.3^{***}$ $[15.3,\,21.5]$ & $21.0^{***}$ $[17.9,\,24.4]$ & $1.9^{***}$ $[1.1,\,2.7]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \subsection{Settings and components of the algorithm}\label{sec:exp-sens}
@@ -673,7 +797,17 @@ The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting o
 \caption{Sample size $\theta$ of the selection and of the held-out test. Swaps: accepted replacements per run. Inferior: share of accepted replacements that are worse than the replaced policy on $4000$ check samples. Loss: total estimated loss from these replacements per run, in vertices. Bound: estimate of the second term of \eqref{eq:regret}, in vertices. Last two columns: mean spread. Holm correction over the five tests.}\label{tab:sens-theta}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\fittable{\input{tables/sens_theta}}
+\fittable{\begin{tabular}{@{}rrrrrrrr@{}}
+\hline
+\up $\theta$ & DEFER minus BEST-1 (pp) & swaps & inferior (\%) & loss & bound & DEFER & BEST-1 \\
+\hline
+\up 100 & $5.1^{**}$ $[1.9,\,8.5]$ & 0.99 & 6.5 & 0.08 & 10.59 & 48.2 & 73.8 \\
+200 & $4.3^{*}$ $[0.7,\,8.2]$ & 1.04 & 4.8 & 0.10 & 7.63 & 51.9 & 73.8 \\
+400 & $5.1^{**}$ $[2.2,\,8.4]$ & 1.17 & 3.6 & 0.02 & 5.25 & 47.9 & 73.8 \\
+800 & $5.2^{**}$ $[2.0,\,8.7]$ & 1.26 & 3.1 & 0.04 & 3.80 & 47.3 & 73.8 \\
+1600 & $5.2^{**}$ $[2.2,\,8.3]$ & 1.33 & 1.9 & 0.01 & 2.67 & 47.9 & 73.8 \\
+\hline
+\end{tabular}}
 \end{table}
 
 \paragraph{Test margin and components} Table~\ref{tab:sens-variant} compares variants of the algorithm. Changing the margin $\kappa$, starting without a one-shot plan or adding the other classes of challengers (AdvancedGreedy plans, GreedyReplace plans and the threshold rule of DEFER-S) changes the result by at most $1.2$ pp on average, and no variant differs significantly from DEFER. The three networks also show what the price policies contribute. On p2p-Gnutella08 they raise the prevented spread from $71.3\%$ (DEFER-P, which only defers and re-plans) to $82.5\%$, on the power grid they make little difference, and on LastFM-Asia they lower it from $86.9\%$ to $82.6\%$. The mean advantage of $2.5$ pp over DEFER-P is not significant here. In the main benchmark, with ten networks, it is significant only for heterogeneous probabilities (Table~\ref{tab:main-pooled}). Deferral with re-planning and price policies thus both contribute, and which matters more depends on the network. The estimator of the shadow price in the old rule DEFER-L has little influence (Table~\ref{tab:shadow} in \ref{ec:tables}).
@@ -683,7 +817,20 @@ The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting o
 \caption{Variants of DEFER (Table~\ref{tab:variants}): spread prevented (in percent) and paired differences with $95\%$ intervals. Holm correction over the $15$ tests.}\label{tab:sens-variant}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\fittable{\input{tables/sens_variant}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up Variant & p2p-Gnutella08 & LastFM-Asia & power-grid & minus BEST-1 (pp) & minus DEFER (pp) \\
+\hline
+\up DEFER & 82.5 & 82.6 & 98.3 & $5.1^{*}$ $[2.2,\,8.4]$ &  \\
+DEFER, $\kappa=0$ & 81.2 & 82.4 & 98.4 & $4.6$ $[1.2,\,8.1]$ & $-0.5$ $[-1.7,\,0.4]$ \\
+DEFER, $\kappa=2$ & 81.5 & 82.5 & 98.2 & $4.7$ $[1.6,\,8.0]$ & $-0.5$ $[-2.0,\,1.0]$ \\
+DEFER without a one-shot start plan & 81.9 & 81.2 & 96.8 & $3.9$ $[0.5,\,7.5]$ & $-1.2$ $[-3.0,\,0.4]$ \\
+DEFER with all challenger classes & 80.8 & 83.8 & 98.3 & $4.9^{*}$ $[1.9,\,8.1]$ & $-0.2$ $[-1.5,\,0.9]$ \\
+DEFER-S (savings thresholds) & 71.5 & 86.1 & 98.0 & $2.5$ $[0.7,\,4.5]$ & $-2.6$ $[-6.0,\,0.5]$ \\
+DEFER-P (pure deferral) & 71.3 & 86.9 & 97.9 & $2.6$ $[0.6,\,5.0]$ & $-2.5$ $[-6.0,\,0.9]$ \\
+DEFER-L (local push-down) & 75.3 & 84.1 & 98.0 & $3.1$ $[0.5,\,6.0]$ & $-2.0$ $[-4.9,\,0.9]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \paragraph{Number and choice of seeds} Table~\ref{tab:sens-seeds} replaces the ten random seeds by $50$ random seeds and by one or ten seeds from the $5\%$ of vertices with the highest degree. DEFER is significantly better than SIG in all four cases. The gain over BEST-1 shrinks from $5.1$ to $1.5$ pp for $50$ seeds and is not significant for high-degree seeds. A likely reason is that these cases leave less to decide later. With $50$ seeds or ten high-degree seeds the budget is small relative to the cascade and is spent early in any case, and with a single high-degree seed the one-shot plan already prevents $89\%$ of the spread.
@@ -693,7 +840,16 @@ The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting o
 \caption{Number and choice of seeds: mean spread without blocking, spread prevented and paired differences with $95\%$ intervals. High-degree seeds are drawn from the $5\%$ of vertices with the highest degree. Holm correction over the eight tests.}\label{tab:sens-seeds}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\fittable{\input{tables/sens_seeds}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up Seeds & none & BEST-1 (\%) & DEFER (\%) & DEFER minus SIG (pp) & DEFER minus BEST-1 (pp) \\
+\hline
+\up 10 random & 435 & 82.7 & 87.8 & $9.1^{***}$ $[6.2,\,12.1]$ & $5.1^{**}$ $[2.2,\,8.4]$ \\
+50 random & 863 & 43.8 & 45.3 & $5.0^{***}$ $[3.7,\,6.3]$ & $1.5^{***}$ $[0.7,\,2.3]$ \\
+1 high-degree & 234 & 88.6 & 89.9 & $4.5^{**}$ $[2.0,\,7.1]$ & $1.3$ $[-0.7,\,3.3]$ \\
+10 high-degree & 728 & 49.8 & 50.6 & $4.4^{***}$ $[3.0,\,5.7]$ & $0.8$ $[0.1,\,1.6]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \subsection{Exact optimization of the one-shot problem}\label{sec:exp-ilp}
@@ -711,7 +867,20 @@ These results are limited to small budgets and moderate networks and concern the
 \caption{Exact one-shot optimization on $100$ samples, $120$ instances per network. Solved: instances solved to proven optimality within $60$ seconds; seconds: median times of the exact method and of DEFER; AG gap: mean excess of AG over the optimum on the samples, in percent of the spread without blocking, solved instances. Spread prevented is measured on new cascades. Exact+P: the exact plan with pure deferral and re-planning (DEFER-P); exact+DEFER: DEFER started from the exact plan. Asterisks at AG, DEFER-P and DEFER: significant difference from the exact plan (levels as in Table~\ref{tab:main-pooled}). Tests are computed per seed set after averaging over the three budgets, with Holm correction over the seven networks.}\label{tab:benders}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\fittable{\input{tables/benders}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\hline
+\up  & & \multicolumn{2}{c}{seconds} & AG gap & \multicolumn{3}{c}{prevented, one-shot (\%)} & \multicolumn{4}{c}{prevented, adaptive (\%)} \\
+Network & solved & exact & DEFER & (\%) & AG & GR & exact & exact+P & DEFER-P & DEFER & exact+DEFER \\
+\hline
+\up karate & 120/120 & 0.0 & 0.00 & 0.1 & 84.1 & 84.2 & 84.2 & 84.2 & 84.1 & 84.3 & 84.3 \\
+dolphin & 119/120 & 0.2 & 0.00 & 0.2 & 66.4 & 66.6 & 66.6 & 66.9 & 66.8 & 67.0 & 67.2 \\
+iceland & 120/120 & 0.0 & 0.00 & 0.0 & 87.8 & 87.8 & 87.9 & 87.9 & 87.8 & 88.2 & 88.3 \\
+highschool & 96/120 & 1.8 & 0.05 & 0.3 & 26.2 & 26.1 & 26.0 & 26.8 & 27.0 & 29.2$^{**}$ & 28.4 \\
+euroroad & 112/120 & 0.3 & 0.02 & 1.0 & 75.4$^{***}$ & 77.0 & 77.3 & 78.7 & 79.0$^{**}$ & 79.7$^{***}$ & 79.5 \\
+ca-GrQc & 101/120 & 0.0 & 0.18 & 0.1 & 51.5 & 51.3 & 51.8 & 51.9 & 51.6 & 53.0 & 53.2 \\
+power-grid & 120/120 & 0.2 & 0.06 & 0.3 & 74.9 & 75.1 & 75.3 & 75.8 & 75.7 & 76.9$^{**}$ & 77.0 \\
+\hline
+\end{tabular}}
 \end{table}
 
 \subsection{Running time and memory}\label{sec:exp-cost}
@@ -727,7 +896,29 @@ In the main benchmark a complete run of DEFER including its initial plans takes 
 \caption{Running time in seconds and additional peak memory of all methods together, times as means over five seed sets with one cascade each ($R_0=1$, ten seeds). Spread: mean number of vertices reached in the planning samples without blocking. DEFER-P and DEFER: all rounds after the initial plan; max.: longest run of DEFER. The columns AG, GR and SIG each include their own sampling.}\label{tab:scaling}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\fittable{\input{tables/scaling}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}
+\hline
+\up Network & $n$ & $m$ & $b$ & $\theta$ & spread & rounds & AG & GR & SIG & DEFER-P & DEFER & max. & MB \\
+\hline
+\up small world, $n=10^{3}$ & 1,000 & 2,000 & 20 & 400 & 57 & 6.8 & 0.04 & 0.04 & 0.01 & 0.01 & 0.04 & 0.0 & 13 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 20 & 400 & 66 & 6.4 & 0.04 & 0.04 & 0.01 & 0.01 & 0.55 & 0.7 & 13 \\
+small world, $n=10^{5}$ & 100,000 & 200,000 & 20 & 400 & 63 & 5.8 & 0.04 & 0.04 & 0.03 & 0.01 & 7.70 & 8.9 & 30 \\
+scale free, $n=10^{3}$ & 1,000 & 2,991 & 20 & 400 & 23 & 2.6 & 0.01 & 0.01 & 0.01 & 0.01 & 0.01 & 0.0 & 10 \\
+scale free, $n=10^{4}$ & 10,000 & 29,991 & 20 & 400 & 18 & 2.4 & 0.01 & 0.01 & 0.01 & 0.01 & 0.09 & 0.2 & 13 \\
+scale free, $n=10^{5}$ & 100,000 & 299,991 & 20 & 400 & 16 & 2.2 & 0.01 & 0.01 & 0.03 & 0.01 & 2.06 & 3.7 & 43 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 20 & 100 & 66 & 11.4 & 0.01 & 0.01 & 0.01 & 0.01 & 0.38 & 0.6 & 11 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 20 & 200 & 66 & 7.0 & 0.02 & 0.02 & 0.01 & 0.01 & 0.39 & 0.6 & 12 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 20 & 800 & 66 & 9.6 & 0.08 & 0.09 & 0.01 & 0.01 & 0.44 & 0.7 & 18 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 20 & 1600 & 66 & 6.2 & 0.16 & 0.17 & 0.01 & 0.01 & 0.77 & 1.3 & 28 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 5 & 400 & 66 & 17.2 & 0.02 & 0.03 & 0.01 & 0.01 & 0.36 & 0.4 & 13 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 50 & 400 & 66 & 1.0 & 0.05 & 0.06 & 0.00 & 0.01 & 0.33 & 0.4 & 13 \\
+small world, $n=10^{4}$ & 10,000 & 20,000 & 100 & 400 & 66 & 1.0 & 0.05 & 0.06 & 0.00 & 0.01 & 0.33 & 0.4 & 13 \\
+ca-HepTh & 9,875 & 25,973 & 20 & 400 & 162 & 2.2 & 0.10 & 0.11 & 0.07 & 0.01 & 0.20 & 0.4 & 24 \\
+Internet-AS & 22,963 & 48,436 & 20 & 400 & 0 & 1.2 & 0.00 & 0.00 & 0.00 & 0.01 & 0.03 & 0.1 & 14 \\
+soc-Epinions1 & 75,879 & 405,740 & 20 & 400 & 9 & 1.0 & 0.03 & 0.03 & 0.05 & 0.01 & 12.62 & 15.5 & 36 \\
+com-DBLP & 317,080 & 1,049,866 & 20 & 400 & 2932 & 13.8 & 4.25 & 4.59 & 3.76 & 0.37 & 64.28 & 101.5 & 395 \\
+\hline
+\end{tabular}}
 \end{table}
 
 \section{Discussion}\label{sec:discussion}
@@ -872,77 +1063,379 @@ One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are
 \centering
 \caption{Stars of paths with $L=30$: expected or mean number of vertices saved. ``Waiting'' blocks nothing in round $0$; the standard error of DEFER is in parentheses.}\label{tab:star}
 \footnotesize
-\fittable{\input{tables/star}}
+\fittable{\begin{tabular}{@{}rrrrrrrrrr@{}}
+\hline
+\up $\Delta$ & $p$ & $b$ & one-shot & waiting & optimum & DEFER-P & DEFER-L & $k$-R & DEFER \\
+\hline
+\up 4 & 0.05 & 1 & 1.55 & 5.56 & 5.56 & 1.89 & 5.65 & 2.08 & 5.65 (0.11) \\
+4 & 0.05 & 2 & 3.10 & 5.99 & 5.99 & 3.44 & 5.99 & 5.89 & 5.99 (0.01) \\
+4 & 0.05 & 4 & 6.20 & 6.00 & 6.20 & 6.20 & 5.98 & 6.04 & 6.20 (0.00) \\
+4 & 0.1 & 1 & 3.10 & 10.32 & 10.32 & 3.41 & 10.46 & 3.47 & 10.46 (0.24) \\
+4 & 0.1 & 2 & 6.20 & 11.89 & 11.89 & 5.98 & 11.87 & 11.18 & 11.87 (0.07) \\
+4 & 0.1 & 4 & 12.40 & 12.00 & 12.40 & 12.40 & 12.00 & 12.05 & 12.40 (0.00) \\
+4 & 0.2 & 1 & 6.20 & 17.71 & 17.71 & 6.42 & 18.06 & 6.42 & 18.06 (0.46) \\
+4 & 0.2 & 2 & 12.40 & 23.14 & 23.14 & 11.78 & 22.86 & 19.84 & 22.86 (0.20) \\
+4 & 0.2 & 4 & 24.80 & 24.00 & 24.80 & 24.80 & 24.04 & 24.12 & 24.80 (0.00) \\
+4 & 0.4 & 1 & 12.40 & 26.11 & 26.11 & 11.19 & 25.34 & 11.69 & 25.34 (0.79) \\
+4 & 0.4 & 2 & 24.80 & 41.86 & 41.86 & 23.90 & 41.53 & 35.11 & 41.53 (0.47) \\
+4 & 0.4 & 4 & 49.60 & 48.00 & 49.60 & 49.60 & 48.01 & 47.88 & 49.60 (0.00) \\
+16 & 0.05 & 1 & 1.55 & 16.80 & 16.80 & 1.49 & 16.98 & 1.80 & 16.98 (0.53) \\
+16 & 0.05 & 2 & 3.10 & 22.47 & 22.47 & 2.60 & 22.46 & 17.44 & 22.46 (0.27) \\
+16 & 0.05 & 4 & 6.20 & 23.97 & 23.97 & 6.51 & 23.96 & 23.52 & 23.96 (0.04) \\
+16 & 0.05 & 8 & 12.40 & 24.00 & 24.20 & 12.28 & 23.99 & 23.75 & 23.99 (0.03) \\
+16 & 0.1 & 1 & 3.10 & 24.44 & 24.44 & 3.69 & 24.56 & 3.10 & 24.56 (0.97) \\
+16 & 0.1 & 2 & 6.20 & 39.00 & 39.00 & 5.61 & 37.97 & 26.07 & 37.97 (0.71) \\
+16 & 0.1 & 4 & 12.40 & 47.37 & 47.37 & 12.77 & 47.27 & 44.91 & 47.27 (0.20) \\
+16 & 0.1 & 8 & 24.80 & 48.00 & 48.27 & 23.37 & 47.93 & 46.84 & 47.93 (0.04) \\
+16 & 0.2 & 1 & 6.20 & 29.16 & 29.16 & 5.49 & 28.24 & 5.73 & 28.24 (1.54) \\
+16 & 0.2 & 2 & 12.40 & 54.93 & 54.93 & 13.39 & 55.75 & 36.23 & 55.75 (1.33) \\
+16 & 0.2 & 4 & 24.80 & 86.43 & 86.43 & 23.56 & 85.00 & 74.48 & 85.00 (0.79) \\
+16 & 0.2 & 8 & 49.60 & 95.95 & 96.05 & 48.39 & 95.90 & 91.62 & 95.90 (0.06) \\
+16 & 0.4 & 1 & 12.40 & 29.99 & 29.99 & 12.83 & 30.53 & 12.90 & 30.53 (1.90) \\
+16 & 0.4 & 2 & 24.80 & 59.89 & 59.89 & 24.86 & 61.21 & 43.70 & 61.21 (1.90) \\
+16 & 0.4 & 4 & 49.60 & 117.39 & 117.39 & 47.55 & 114.68 & 95.84 & 114.68 (1.80) \\
+16 & 0.4 & 8 & 99.20 & 185.23 & 185.23 & 98.67 & 184.15 & 166.03 & 184.15 (0.72) \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{The primary analysis without the Internet-AS network. Format as in Table~\ref{tab:main-pooled}; Holm correction over $15$ tests.}\label{tab:main-noas}
 \footnotesize
-\fittable{\input{tables/main_noas}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up DEFER vs & Weighted cascade & $R_0=0.8$ & $R_0=1.2$ & $R_0=1.5$ & het., $R_0=1.5$ \\
+\hline
+\up SIG & $0.3$ $[-0.5,\,1.2]$ & $1.9^{**}$ $[0.6,\,3.5]$ & $4.0^{***}$ $[3.2,\,4.9]$ & $6.8^{***}$ $[5.9,\,7.7]$ & $10.9^{***}$ $[9.6,\,12.3]$ \\
+BEST-1 & $0.2$ $[-0.2,\,0.5]$ & $0.4$ $[-0.3,\,1.0]$ & $1.5^{***}$ $[0.8,\,2.3]$ & $2.2^{***}$ $[1.5,\,2.9]$ & $3.0^{***}$ $[2.2,\,3.9]$ \\
+$k$-R/$\alpha$-T & $1.3$ $[-0.2,\,2.8]$ & $3.6^{***}$ $[2.2,\,5.4]$ & $2.6^{***}$ $[1.7,\,3.5]$ & $3.8^{***}$ $[3.0,\,4.7]$ & $3.9^{***}$ $[3.1,\,4.6]$ \\
+\hline
+\up remaining spread, relative to SIG & $-1\%$ & $-6\%$ & $-16\%$ & $-22\%$ & $-53\%$ \\
+remaining spread, relative to BEST-1 & $-0\%$ & $-1\%$ & $-7\%$ & $-8\%$ & $-24\%$ \\
+remaining spread, relative to $k$-R/$\alpha$-T & $-3\%$ & $-11\%$ & $-11\%$ & $-14\%$ & $-29\%$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=10$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-10}
 \footnotesize
-\fittable{\input{tables/main_levels_10}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\hline
+\up Network & none & Proximity & AG & GR & SIG & BEST-1 & COMMIT & $k$-R & $\alpha$-T & DEFER-P & DEFER \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Weighted cascade}} \\
+power-grid & 24 & 37.9 & 41.2 & 41.2 & \textbf{42.2} & 41.7 & 40.2 & 39.8 & 40.2 & 41.7 & 42.1 \\
+euroroad & 22 & 39.7 & \textbf{46.1} & \textbf{46.1} & 44.4 & 44.8 & 41.6 & 39.5 & 41.6 & 44.8 & 42.4 \\
+ca-GrQc & 29 & 26.4 & \textbf{39.4} & \textbf{39.4} & 34.2 & 38.9 & 33.8 & 33.1 & 33.8 & 38.9 & 38.9 \\
+ca-HepTh & 36 & 17.9 & 23.0 & 23.0 & 24.4 & 23.5 & 22.7 & \textbf{24.7} & 22.7 & 23.5 & 24.5 \\
+LastFM-Asia & 45 & 27.6 & 27.6 & 27.5 & 28.8 & 27.5 & 31.9 & \textbf{33.2} & 31.9 & 28.9 & 28.0 \\
+p2p-Gnutella08 & 48 & 13.7 & 13.2 & 13.2 & 14.7 & 12.9 & \textbf{18.2} & 14.0 & \textbf{18.2} & 13.9 & 14.6 \\
+email-Eu-core & 79 & 26.3 & 23.5 & 23.4 & 27.1 & 27.0 & 25.6 & 25.0 & 25.6 & 27.1 & \textbf{27.2} \\
+wiki-Vote & 142 & 40.1 & 36.9 & 38.5 & 41.5 & \textbf{43.8} & 22.2 & 29.4 & 22.2 & 43.1 & 42.8 \\
+ego-Facebook & 75 & 16.7 & 16.3 & 16.3 & 19.3 & 19.0 & 20.4 & \textbf{20.7} & 20.4 & 19.0 & 18.2 \\
+Internet-AS & 52 & 28.8 & 40.6 & 43.6 & 43.0 & 37.2 & \textbf{50.3} & 45.4 & \textbf{50.3} & 37.6 & 38.9 \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=0.8$}} \\
+power-grid & 28 & 65.5 & 67.7 & 67.9 & 66.9 & 68.3 & \textbf{69.1} & 65.7 & \textbf{69.1} & 68.3 & 69.0 \\
+euroroad & 39 & 66.8 & 68.1 & 68.0 & 66.6 & 68.1 & 66.6 & 65.2 & 66.6 & 68.1 & \textbf{69.8} \\
+ca-GrQc & 16 & 54.3 & 55.2 & 55.5 & \textbf{57.3} & 55.0 & 56.6 & 51.5 & 56.6 & 55.0 & 54.3 \\
+ca-HepTh & 31 & 63.2 & 63.1 & 64.0 & 63.3 & 60.7 & \textbf{66.5} & 65.9 & \textbf{66.5} & 62.2 & 65.7 \\
+LastFM-Asia & 12 & 56.9 & 55.7 & 55.6 & 55.4 & 56.4 & 55.1 & 52.5 & 55.1 & \textbf{57.3} & 55.7 \\
+p2p-Gnutella08 & 53 & 62.8 & 73.1 & 74.0 & \textbf{75.5} & 73.1 & 67.6 & 62.0 & 67.6 & 73.7 & \textbf{75.5} \\
+email-Eu-core & 13 & \textbf{40.7} & 36.2 & 36.2 & 39.7 & 40.0 & 39.6 & 34.4 & 39.6 & 40.0 & 40.0 \\
+wiki-Vote & 6 & 24.9 & 31.1 & \textbf{38.6} & 21.4 & 30.0 & 17.4 & 17.5 & 17.4 & 30.0 & 30.0 \\
+ego-Facebook & 21 & 31.6 & 30.4 & 30.4 & 41.4 & 39.7 & 34.4 & 35.6 & 34.4 & 39.7 & \textbf{45.2} \\
+Internet-AS & 0.1 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.2$}} \\
+power-grid & 126 & 65.7 & 75.5 & 74.1 & 72.9 & 75.4 & 74.9 & \textbf{77.3} & 74.9 & 75.8 & \textbf{77.3} \\
+euroroad & 312 & 53.3 & 72.4 & 73.6 & 63.9 & 74.4 & 72.7 & 72.5 & 72.6 & 78.7 & \textbf{82.6} \\
+ca-GrQc & 40 & 52.7 & 56.2 & 56.4 & 54.9 & \textbf{56.5} & 53.5 & 54.5 & 53.5 & 56.4 & 53.3 \\
+ca-HepTh & 556 & 57.9 & 61.2 & 59.3 & 63.0 & 63.4 & 59.0 & 57.4 & 61.4 & 64.3 & \textbf{69.6} \\
+LastFM-Asia & 68 & 66.8 & 68.0 & 67.1 & 70.4 & 67.6 & 70.1 & \textbf{73.0} & 70.1 & 69.5 & 68.5 \\
+p2p-Gnutella08 & 223 & 44.4 & 50.5 & 52.4 & 43.6 & 50.3 & 49.7 & 53.0 & 49.7 & 55.7 & \textbf{66.8} \\
+email-Eu-core & 69 & 53.9 & 57.6 & \textbf{58.0} & 57.7 & 57.7 & 57.3 & 52.9 & 57.3 & 57.7 & 57.6 \\
+wiki-Vote & 68 & \textbf{67.3} & 65.2 & 64.5 & 61.2 & 62.4 & 64.5 & 59.8 & 64.5 & 62.7 & 62.7 \\
+ego-Facebook & 159 & 24.6 & \textbf{32.8} & 32.3 & 30.9 & 31.5 & 30.6 & 31.0 & 30.6 & 31.7 & 31.8 \\
+Internet-AS & 0.6 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.5$}} \\
+power-grid & 531 & 62.6 & 76.4 & 77.4 & 72.7 & 77.3 & 76.3 & 78.2 & 76.5 & 81.1 & \textbf{81.2} \\
+euroroad & 651 & 16.5 & 28.8 & 27.3 & 23.1 & 30.5 & 29.2 & 29.7 & 29.1 & 38.0 & \textbf{51.1} \\
+ca-GrQc & 87 & 53.2 & 60.3 & 62.1 & 59.2 & 63.0 & 61.8 & \textbf{65.0} & 61.8 & 64.2 & 64.1 \\
+ca-HepTh & 1229 & 33.7 & 38.0 & 37.0 & 35.3 & 37.4 & 34.4 & \textbf{40.1} & 34.4 & 37.3 & 37.3 \\
+LastFM-Asia & 276 & 63.3 & 62.5 & 62.5 & 58.6 & 60.3 & 67.0 & \textbf{68.2} & 67.0 & 65.3 & 63.7 \\
+p2p-Gnutella08 & 497 & 39.2 & 44.4 & 43.0 & 46.0 & 48.6 & 44.5 & 43.7 & 44.5 & \textbf{52.7} & 50.7 \\
+email-Eu-core & 182 & \textbf{52.9} & 51.3 & 51.4 & 52.5 & 52.5 & 51.2 & 47.3 & 51.2 & 52.5 & 52.5 \\
+wiki-Vote & 304 & 41.2 & 41.4 & 42.6 & 42.2 & \textbf{42.7} & 39.7 & 38.2 & 39.7 & \textbf{42.7} & \textbf{42.7} \\
+ego-Facebook & 308 & 27.1 & 40.1 & \textbf{40.4} & 36.0 & 39.6 & 38.0 & 39.2 & 38.0 & 39.1 & 39.1 \\
+Internet-AS & 0.4 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Heterogeneous, $R_0=1.5$}} \\
+power-grid & 550 & 60.6 & 88.4 & 87.4 & 82.5 & 87.9 & 86.9 & 87.6 & 86.7 & 90.0 & \textbf{90.4} \\
+euroroad & 656 & 15.1 & 31.7 & 38.1 & 25.9 & 38.5 & 29.8 & 30.1 & 29.8 & 46.2 & \textbf{52.7} \\
+ca-GrQc & 73 & 55.0 & 79.1 & 78.2 & \textbf{82.0} & 80.7 & 79.7 & 77.7 & 78.7 & 80.7 & 81.1 \\
+ca-HepTh & 1069 & 36.3 & 74.3 & 73.9 & 58.8 & 74.1 & 72.2 & \textbf{81.1} & 73.2 & 76.3 & 79.5 \\
+LastFM-Asia & 292 & 64.2 & 83.4 & 83.5 & 81.6 & 82.8 & 84.4 & \textbf{86.2} & \textbf{86.2} & 85.4 & 85.0 \\
+p2p-Gnutella08 & 537 & 34.8 & 76.7 & 76.7 & 68.5 & 77.4 & 75.6 & \textbf{85.1} & 75.6 & 79.2 & 84.3 \\
+email-Eu-core & 190 & 41.5 & 64.1 & 64.5 & 60.5 & 64.4 & 64.4 & \textbf{71.6} & 64.4 & 66.7 & 70.9 \\
+wiki-Vote & 301 & 37.5 & 71.2 & 71.1 & 67.3 & 71.1 & 74.2 & \textbf{82.9} & 75.9 & 71.0 & 79.4 \\
+ego-Facebook & 271 & 21.6 & 56.4 & 59.0 & 48.7 & 58.2 & 57.0 & 53.2 & 56.9 & 59.0 & \textbf{59.2} \\
+Internet-AS & 0.3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=20$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-20}
 \footnotesize
-\fittable{\input{tables/main_levels_20}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\hline
+\up Network & none & Proximity & AG & GR & SIG & BEST-1 & COMMIT & $k$-R & $\alpha$-T & DEFER-P & DEFER \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Weighted cascade}} \\
+power-grid & 24 & 76.0 & \textbf{80.5} & \textbf{80.5} & 78.7 & 79.3 & 79.0 & 62.3 & 77.3 & 79.3 & 79.7 \\
+euroroad & 22 & 83.5 & \textbf{88.6} & \textbf{88.6} & 85.4 & 86.5 & 87.1 & 63.4 & 85.9 & 86.5 & 86.8 \\
+ca-GrQc & 29 & 43.0 & 63.9 & 63.9 & 63.4 & \textbf{66.0} & 64.5 & 57.5 & 64.4 & \textbf{66.0} & \textbf{66.0} \\
+ca-HepTh & 36 & 39.1 & 40.8 & 40.8 & 45.5 & 41.5 & 46.2 & \textbf{48.7} & 46.2 & 41.5 & 41.5 \\
+LastFM-Asia & 45 & 41.9 & 46.0 & 45.9 & 44.3 & 45.1 & 46.2 & 45.5 & 46.2 & 45.1 & \textbf{46.7} \\
+p2p-Gnutella08 & 48 & 25.9 & 32.3 & 32.0 & 34.9 & 30.8 & \textbf{35.5} & 30.6 & \textbf{35.5} & 31.2 & 31.0 \\
+email-Eu-core & 79 & 37.4 & 38.5 & 39.1 & \textbf{39.9} & 38.4 & 39.6 & 33.5 & 39.6 & 38.6 & 38.6 \\
+wiki-Vote & 142 & 51.2 & 43.3 & 44.5 & 53.8 & 53.6 & 34.7 & 50.0 & 34.7 & \textbf{53.9} & 53.8 \\
+ego-Facebook & 75 & 22.0 & 26.4 & 28.1 & 28.7 & 29.9 & 28.1 & \textbf{30.2} & 28.1 & 29.5 & 30.0 \\
+Internet-AS & 52 & 66.5 & 65.7 & 67.0 & 62.0 & 62.4 & \textbf{74.2} & 60.6 & 65.5 & 62.5 & 62.8 \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=0.8$}} \\
+power-grid & 28 & 88.5 & 89.4 & 89.7 & 88.5 & \textbf{89.9} & 89.2 & 77.5 & 87.5 & \textbf{89.9} & 89.8 \\
+euroroad & 39 & 93.7 & 93.4 & 94.7 & 93.3 & 94.7 & 93.0 & 79.0 & 89.4 & \textbf{94.8} & 94.6 \\
+ca-GrQc & 16 & 75.7 & 77.4 & 77.4 & \textbf{78.6} & 78.0 & 76.9 & 67.2 & 76.9 & 78.0 & 77.9 \\
+ca-HepTh & 31 & 73.2 & 77.7 & 83.1 & 81.3 & 87.5 & 77.1 & 81.4 & 76.6 & \textbf{87.7} & 85.3 \\
+LastFM-Asia & 12 & \textbf{71.3} & 67.2 & 67.5 & 70.9 & 71.2 & 70.5 & 62.9 & 70.5 & 71.2 & 69.6 \\
+p2p-Gnutella08 & 53 & 76.7 & 84.7 & 83.6 & 82.4 & 83.4 & 82.9 & 86.2 & 84.9 & \textbf{88.3} & 85.6 \\
+email-Eu-core & 13 & 50.6 & 52.4 & 51.4 & \textbf{53.5} & 52.5 & 52.6 & 45.8 & 52.6 & 52.5 & 51.7 \\
+wiki-Vote & 6 & 34.2 & 41.8 & \textbf{46.4} & 34.8 & 45.4 & 30.0 & 21.8 & 30.0 & 45.4 & 45.4 \\
+ego-Facebook & 21 & 49.9 & 53.3 & 52.4 & 53.8 & \textbf{57.6} & 51.8 & 50.9 & 51.8 & \textbf{57.6} & 54.6 \\
+Internet-AS & 0.1 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.2$}} \\
+power-grid & 126 & 92.1 & 94.3 & 95.2 & 92.9 & 95.3 & 94.0 & 88.7 & 90.4 & 95.3 & \textbf{95.7} \\
+euroroad & 312 & 91.8 & 94.6 & 98.4 & 86.1 & 98.4 & 94.4 & 91.6 & 90.8 & 98.4 & \textbf{98.8} \\
+ca-GrQc & 40 & 76.4 & 77.5 & 77.5 & 75.3 & 77.7 & 74.8 & 72.8 & 74.3 & \textbf{77.8} & 77.2 \\
+ca-HepTh & 556 & 82.0 & 89.2 & 88.3 & 83.1 & 88.2 & 88.3 & 88.7 & 88.2 & \textbf{89.3} & 86.2 \\
+LastFM-Asia & 68 & \textbf{87.7} & 84.7 & 87.5 & 82.7 & 85.8 & 86.2 & 86.6 & 86.1 & 87.5 & 85.5 \\
+p2p-Gnutella08 & 223 & 66.6 & 72.6 & 71.4 & 72.0 & 75.4 & 74.1 & 77.6 & 74.0 & 86.1 & \textbf{86.7} \\
+email-Eu-core & 69 & \textbf{75.2} & 73.9 & 73.8 & 74.4 & 74.4 & 73.9 & 69.7 & 73.9 & 74.4 & 74.4 \\
+wiki-Vote & 68 & 75.5 & 77.6 & \textbf{78.8} & 75.8 & 76.6 & 76.3 & 72.0 & 76.3 & 76.6 & 76.5 \\
+ego-Facebook & 159 & 38.2 & 44.6 & \textbf{45.5} & 40.9 & 43.6 & 43.6 & 44.1 & 43.6 & 43.8 & 44.4 \\
+Internet-AS & 0.6 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.5$}} \\
+power-grid & 531 & 90.0 & 95.5 & 97.1 & 90.9 & 97.3 & 95.6 & 93.4 & 92.9 & 97.9 & \textbf{98.3} \\
+euroroad & 651 & 77.2 & 52.1 & 88.2 & 44.3 & 89.1 & 52.7 & 50.3 & 52.3 & 90.8 & \textbf{98.0} \\
+ca-GrQc & 87 & 70.9 & \textbf{82.8} & 79.9 & 80.5 & 81.0 & 81.7 & 77.8 & 80.9 & 81.3 & 81.2 \\
+ca-HepTh & 1229 & 63.6 & 73.3 & 73.0 & 64.9 & 73.0 & 71.6 & 68.1 & 71.7 & 72.1 & \textbf{75.0} \\
+LastFM-Asia & 276 & 79.8 & 83.6 & 82.6 & 80.6 & 83.0 & 83.5 & \textbf{86.9} & 84.1 & \textbf{86.9} & 82.6 \\
+p2p-Gnutella08 & 497 & 54.6 & 62.2 & 62.4 & 64.8 & 67.8 & 69.0 & 76.8 & 69.0 & 71.3 & \textbf{82.5} \\
+email-Eu-core & 182 & 74.1 & 73.9 & 74.5 & 74.7 & 74.1 & \textbf{74.9} & 70.4 & \textbf{74.9} & 74.1 & 74.6 \\
+wiki-Vote & 304 & \textbf{68.5} & 66.0 & 66.0 & 66.2 & 66.2 & 66.2 & 63.0 & 66.2 & 68.0 & 66.6 \\
+ego-Facebook & 308 & 41.4 & 52.0 & 51.5 & 48.6 & \textbf{53.2} & 51.8 & 49.1 & 51.8 & 53.0 & 52.9 \\
+Internet-AS & 0.4 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Heterogeneous, $R_0=1.5$}} \\
+power-grid & 550 & 88.3 & 97.9 & 98.6 & 93.3 & 98.5 & 97.2 & 95.4 & 94.9 & 98.8 & \textbf{99.0} \\
+euroroad & 656 & 71.3 & 57.2 & 89.8 & 46.6 & 90.2 & 56.3 & 53.6 & 55.7 & 92.8 & \textbf{98.1} \\
+ca-GrQc & 73 & 72.1 & 94.6 & 95.2 & 90.1 & 95.2 & 94.8 & 90.2 & 91.2 & 95.2 & \textbf{96.3} \\
+ca-HepTh & 1069 & 64.0 & 92.5 & 93.5 & 67.2 & 93.5 & 91.5 & 92.5 & 92.4 & \textbf{94.7} & 93.4 \\
+LastFM-Asia & 292 & 84.0 & 97.0 & \textbf{98.0} & 94.4 & 97.0 & 96.8 & 97.6 & 96.7 & 97.9 & 97.1 \\
+p2p-Gnutella08 & 537 & 53.9 & 91.1 & 90.3 & 83.7 & 91.2 & 90.3 & 92.1 & 91.1 & 91.0 & \textbf{96.1} \\
+email-Eu-core & 190 & 74.5 & 88.0 & 88.0 & 84.4 & 88.3 & 88.9 & 91.2 & 89.8 & 90.2 & \textbf{93.3} \\
+wiki-Vote & 301 & 56.0 & 91.5 & 91.4 & 86.7 & 91.5 & 91.3 & 95.6 & 91.9 & 91.4 & \textbf{97.7} \\
+ego-Facebook & 271 & 34.3 & 80.5 & 80.6 & 65.6 & 80.5 & 81.4 & 74.4 & 82.1 & 81.4 & \textbf{86.3} \\
+Internet-AS & 0.3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=50$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-50}
 \footnotesize
-\fittable{\input{tables/main_levels_50}}
+\fittable{\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\hline
+\up Network & none & Proximity & AG & GR & SIG & BEST-1 & COMMIT & $k$-R & $\alpha$-T & DEFER-P & DEFER \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Weighted cascade}} \\
+power-grid & 24 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 87.6 & 93.1 & \textbf{100.0} & \textbf{100.0} \\
+euroroad & 22 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 90.2 & 94.2 & \textbf{100.0} & \textbf{100.0} \\
+ca-GrQc & 29 & 81.3 & \textbf{96.6} & \textbf{96.6} & 95.3 & 95.8 & 95.3 & 80.9 & 90.9 & 95.8 & 95.9 \\
+ca-HepTh & 36 & 85.6 & 88.5 & 88.5 & 92.8 & 87.8 & \textbf{93.2} & 76.2 & 87.2 & 87.8 & 87.8 \\
+LastFM-Asia & 45 & 71.8 & 81.4 & 80.9 & 81.5 & 80.9 & \textbf{83.7} & 72.1 & 82.9 & 80.9 & 80.9 \\
+p2p-Gnutella08 & 48 & 80.0 & \textbf{87.5} & 87.0 & 79.7 & 86.8 & 84.7 & 68.1 & 82.3 & 87.2 & \textbf{87.5} \\
+email-Eu-core & 79 & 60.2 & 60.1 & 61.4 & 64.0 & 64.3 & 62.9 & 54.6 & 62.9 & 64.5 & \textbf{64.7} \\
+wiki-Vote & 142 & 64.3 & \textbf{71.3} & 63.9 & 65.0 & 66.0 & 60.2 & 63.3 & 58.1 & 65.0 & 66.5 \\
+ego-Facebook & 75 & 32.9 & 45.4 & \textbf{47.7} & 44.9 & 46.1 & 42.4 & 47.1 & 42.4 & 46.1 & 47.0 \\
+Internet-AS & 52 & 81.4 & 82.8 & 83.6 & \textbf{83.7} & 83.2 & 83.6 & 75.6 & 77.1 & 83.3 & 83.4 \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=0.8$}} \\
+power-grid & 28 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 89.0 & 90.9 & \textbf{100.0} & \textbf{100.0} \\
+euroroad & 39 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 92.6 & 90.7 & \textbf{100.0} & \textbf{100.0} \\
+ca-GrQc & 16 & 92.1 & 94.8 & 94.8 & 91.6 & \textbf{94.9} & 93.7 & 83.9 & 87.6 & \textbf{94.9} & \textbf{94.9} \\
+ca-HepTh & 31 & \textbf{98.1} & 97.6 & 97.9 & 96.1 & 97.9 & 96.5 & 91.1 & 91.7 & 97.9 & 97.9 \\
+LastFM-Asia & 12 & 88.7 & 89.5 & \textbf{90.3} & 87.9 & 89.0 & 90.1 & 80.4 & 87.2 & 89.1 & 89.3 \\
+p2p-Gnutella08 & 53 & 92.3 & 95.6 & 96.1 & 94.5 & 96.1 & 94.8 & 93.7 & 91.9 & \textbf{96.6} & \textbf{96.6} \\
+email-Eu-core & 13 & 67.8 & 68.7 & 68.3 & 68.3 & 68.5 & \textbf{69.1} & 63.8 & \textbf{69.1} & 68.1 & 68.5 \\
+wiki-Vote & 6 & \textbf{62.4} & 53.6 & 59.6 & 53.8 & 55.2 & 51.7 & 45.2 & 51.5 & 55.2 & 55.2 \\
+ego-Facebook & 21 & 73.7 & 73.7 & 73.7 & 69.7 & 74.2 & 74.6 & 69.4 & 74.6 & 74.2 & \textbf{74.7} \\
+Internet-AS & 0.1 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.2$}} \\
+power-grid & 126 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 96.4 & 91.8 & \textbf{100.0} & \textbf{100.0} \\
+euroroad & 312 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 97.6 & 91.9 & \textbf{100.0} & \textbf{100.0} \\
+ca-GrQc & 40 & 94.7 & 95.8 & \textbf{95.9} & 93.8 & \textbf{95.9} & 95.4 & 88.9 & 89.1 & \textbf{95.9} & \textbf{95.9} \\
+ca-HepTh & 556 & 98.9 & 98.9 & 98.9 & 94.2 & 98.9 & 98.9 & 99.1 & 99.0 & 98.9 & \textbf{99.8} \\
+LastFM-Asia & 68 & 96.6 & 97.1 & \textbf{97.3} & 95.7 & \textbf{97.3} & 96.8 & 93.6 & 92.6 & \textbf{97.3} & 97.2 \\
+p2p-Gnutella08 & 223 & 90.2 & 96.8 & 98.7 & 96.3 & 98.4 & 97.4 & 96.0 & 95.1 & 98.8 & \textbf{99.1} \\
+email-Eu-core & 69 & 88.8 & 88.4 & 88.5 & 88.8 & 88.7 & 89.0 & 85.0 & 88.7 & 88.8 & \textbf{89.3} \\
+wiki-Vote & 68 & 87.1 & 88.1 & 87.7 & \textbf{88.6} & 87.7 & 87.4 & 84.5 & 87.4 & 87.6 & 88.2 \\
+ego-Facebook & 159 & 69.7 & 72.9 & \textbf{73.9} & 67.7 & 73.3 & 71.4 & 69.6 & 71.2 & 73.5 & 71.0 \\
+Internet-AS & 0.6 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Constant, $R_0=1.5$}} \\
+power-grid & 531 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 98.6 & 94.3 & \textbf{100.0} & \textbf{100.0} \\
+euroroad & 651 & \textbf{100.0} & 97.7 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 97.9 & 90.7 & 92.2 & \textbf{100.0} & \textbf{100.0} \\
+ca-GrQc & 87 & 92.4 & 97.0 & 96.6 & 94.4 & \textbf{97.1} & 96.8 & 92.4 & 91.5 & \textbf{97.1} & \textbf{97.1} \\
+ca-HepTh & 1229 & 98.2 & 99.2 & \textbf{99.9} & 82.4 & \textbf{99.9} & 99.2 & 98.1 & 98.7 & \textbf{99.9} & \textbf{99.9} \\
+LastFM-Asia & 276 & 93.5 & 97.0 & \textbf{97.9} & 94.4 & 96.9 & 96.7 & 96.0 & 95.2 & 97.5 & 96.5 \\
+p2p-Gnutella08 & 497 & 89.1 & 95.9 & 93.9 & 96.3 & 97.9 & 94.9 & 97.8 & 96.3 & 98.8 & \textbf{99.0} \\
+email-Eu-core & 182 & 92.1 & 91.6 & 91.8 & \textbf{92.2} & 91.7 & \textbf{92.2} & 88.6 & 90.9 & 91.7 & 91.7 \\
+wiki-Vote & 304 & 88.3 & 90.9 & 91.6 & 89.6 & 91.9 & 90.3 & 88.4 & 90.4 & \textbf{92.2} & 91.4 \\
+ego-Facebook & 308 & 65.8 & 70.0 & 69.1 & 67.0 & 70.5 & 69.6 & 69.5 & 69.9 & 70.9 & \textbf{71.2} \\
+Internet-AS & 0.4 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\multicolumn{12}{@{}l}{\up \emph{Heterogeneous, $R_0=1.5$}} \\
+power-grid & 550 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 98.8 & 94.9 & \textbf{100.0} & \textbf{100.0} \\
+euroroad & 656 & \textbf{100.0} & 99.1 & \textbf{100.0} & \textbf{100.0} & \textbf{100.0} & 99.0 & 93.9 & 92.6 & \textbf{100.0} & \textbf{100.0} \\
+ca-GrQc & 73 & 97.4 & 99.8 & 99.8 & 97.4 & 99.8 & 99.8 & 97.5 & 93.4 & 99.8 & \textbf{99.9} \\
+ca-HepTh & 1069 & 94.8 & 98.8 & \textbf{100.0} & 86.8 & \textbf{100.0} & 98.0 & 97.4 & 97.5 & \textbf{100.0} & \textbf{100.0} \\
+LastFM-Asia & 292 & 96.5 & \textbf{99.9} & \textbf{99.9} & 98.7 & \textbf{99.9} & 99.0 & 99.2 & 97.8 & \textbf{99.9} & \textbf{99.9} \\
+p2p-Gnutella08 & 537 & 88.8 & 99.8 & \textbf{99.9} & 97.3 & 99.8 & 99.7 & 98.9 & 99.0 & \textbf{99.9} & \textbf{99.9} \\
+email-Eu-core & 190 & 92.1 & 98.8 & 98.8 & 96.6 & 98.8 & 99.0 & 97.5 & 95.9 & 99.0 & \textbf{99.6} \\
+wiki-Vote & 301 & 80.2 & \textbf{99.9} & \textbf{99.9} & 96.1 & \textbf{99.9} & 99.8 & 99.6 & 99.4 & \textbf{99.9} & \textbf{99.9} \\
+ego-Facebook & 271 & 56.9 & 97.3 & 97.3 & 83.1 & 97.3 & 97.7 & 95.2 & 97.2 & 97.8 & \textbf{99.7} \\
+Internet-AS & 0.3 & -- & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Estimators of the shadow price in the local rule DEFER-L: spread prevented (in percent) and paired differences with $95\%$ intervals; $R_0=1.5$, $b=20$. The first row is the rule of Section~\ref{sec:pushdown}. Holm correction over the eight tests; none is significant.}\label{tab:shadow}
 \footnotesize
-\fittable{\input{tables/shadow}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up Shadow price in DEFER-L & p2p-Gnutella08 & LastFM-Asia & power-grid & DEFER-L minus BEST-1 & DEFER minus DEFER-L \\
+\hline
+\up last marginal saving & 75.3 & 84.1 & 98.0 & $3.1$ $[0.5,\,6.0]$ & $2.0$ $[-0.9,\,4.9]$ \\
+mean marginal saving & 78.4 & 84.0 & 97.9 & $4.1$ $[1.3,\,7.2]$ & $1.1$ $[-1.6,\,3.7]$ \\
+median marginal saving & 76.2 & 84.2 & 97.9 & $3.4$ $[0.8,\,6.4]$ & $1.7$ $[-1.1,\,4.6]$ \\
+saving of the next unit & 75.3 & 84.1 & 98.1 & $3.1$ $[0.6,\,6.1]$ & $2.0$ $[-0.9,\,4.9]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{One-shot plans with more samples ($20{,}000$ for AG, GR and the choice among the plans, $65{,}536$ targets for SIG): paired differences in percentage points with $95\%$ intervals; networks and budget as in Table~\ref{tab:equal}. Holm correction over the eight tests.}\label{tab:effort}
 \footnotesize
-\fittable{\input{tables/effort}}
+\fittable{\begin{tabular}{@{}rrrrr@{}}
+\hline
+\up $R_0$ & DEFER vs BEST-1 & DEFER vs BEST-1, more samples & DEFER vs SIG, more samples & BEST-1, more samples vs BEST-1 \\
+\hline
+\up 1.2 & $2.3^{*}$ $[0.5,\,4.1]$ & $2.3^{*}$ $[0.6,\,4.2]$ & $5.6^{***}$ $[3.7,\,7.5]$ & $-0.1$ $[-1.6,\,1.4]$ \\
+1.5 & $4.9^{***}$ $[2.8,\,6.9]$ & $6.2^{***}$ $[4.0,\,8.5]$ & $15.6^{***}$ $[13.4,\,17.7]$ & $-1.4$ $[-3.0,\,0.1]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{The $\alpha$-T policy with its original scaling: additional spread prevented by DEFER in percentage points with $95\%$ intervals, pooled over ten networks and three budgets. The nine rules are the seven tolerances, $k$-R with $b/3$ per round and the pre-specified $\alpha$-T policy. Holm correction over the $40$ tests of the first eight rows and separately over the five tests of the last row.}\label{tab:tolerance}
 \footnotesize
-\fittable{\input{tables/tolerance}}
+\fittable{\begin{tabular}{@{}lrrrrr@{}}
+\hline
+\up DEFER vs & Weighted cascade & $R_0=0.8$ & $R_0=1.2$ & $R_0=1.5$ & het., $R_0=1.5$ \\
+\hline
+\up $\alpha=0.01$ & $26.9^{***}$ $[24.2,\,30.3]$ & $37.3^{***}$ $[30.2,\,45.8]$ & $14.8^{***}$ $[10.0,\,20.4]$ & $13.0^{***}$ $[7.4,\,21.8]$ & $15.8^{***}$ $[8.4,\,26.1]$ \\
+$\alpha=0.02$ & $36.5^{***}$ $[33.3,\,40.1]$ & $52.9^{***}$ $[44.8,\,62.4]$ & $24.8^{***}$ $[19.7,\,30.8]$ & $15.3^{***}$ $[9.6,\,24.1]$ & $17.7^{***}$ $[10.3,\,28.0]$ \\
+$\alpha=0.05$ & $49.0^{***}$ $[44.8,\,53.9]$ & $69.0^{***}$ $[60.1,\,79.1]$ & $49.8^{***}$ $[43.3,\,57.0]$ & $28.5^{***}$ $[22.5,\,37.4]$ & $32.3^{***}$ $[24.5,\,42.6]$ \\
+$\alpha=0.1$ & $52.3^{***}$ $[47.8,\,57.4]$ & $72.3^{***}$ $[63.3,\,82.5]$ & $66.3^{***}$ $[59.4,\,73.9]$ & $51.0^{***}$ $[44.4,\,60.3]$ & $58.8^{***}$ $[50.4,\,69.5]$ \\
+$\alpha=0.2$ & $55.2^{***}$ $[50.4,\,60.6]$ & $72.4^{***}$ $[63.4,\,82.6]$ & $72.0^{***}$ $[65.1,\,79.5]$ & $68.7^{***}$ $[62.0,\,78.0]$ & $83.1^{***}$ $[74.5,\,93.9]$ \\
+$\alpha=0.3$ & $55.6^{***}$ $[50.8,\,61.0]$ & $72.4^{***}$ $[63.4,\,82.6]$ & $75.6^{***}$ $[68.6,\,83.2]$ & $71.3^{***}$ $[64.6,\,80.7]$ & $86.2^{***}$ $[77.5,\,97.1]$ \\
+$\alpha=0.5$ & $55.6^{***}$ $[50.8,\,61.0]$ & $72.4^{***}$ $[63.4,\,82.6]$ & $78.2^{***}$ $[71.2,\,85.8]$ & $73.4^{***}$ $[66.7,\,82.7]$ & $88.6^{***}$ $[79.8,\,99.4]$ \\
+\hline
+\up best $\alpha$ in hindsight & $26.9^{***}$ $[24.2,\,30.3]$ & $37.3^{***}$ $[30.2,\,45.8]$ & $14.8^{***}$ $[9.9,\,20.4]$ & $12.7^{***}$ $[7.0,\,21.4]$ & $15.6^{***}$ $[8.2,\,25.9]$ \\
+best of all nine rules in hindsight & $0.6$ $[-1.1,\,2.3]$ & $2.9^{**}$ $[1.0,\,4.9]$ & $2.6^{***}$ $[1.6,\,3.9]$ & $5.2^{***}$ $[3.0,\,8.2]$ & $3.2^{***}$ $[2.5,\,3.8]$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Synthetic networks: number of the $144$ settings with a significant difference after Holm correction and at a false discovery rate of $5\%$, and size of the differences. Format as in Table~\ref{tab:main-tally}.}\label{tab:synthetic}
 \footnotesize
-\fittable{\input{tables/synthetic_tally}}
+\fittable{\begin{tabular}{@{}lccccccc@{}}
+\hline
+\up  & \multicolumn{2}{c}{Holm, of 144} & \multicolumn{2}{c}{FDR, of 144} & \multicolumn{3}{c}{difference in saved spread (pp), effect} \\
+Comparison & better & worse & better & worse & median & range & $d_z$ \\
+\hline
+\up DEFER vs SIG & 35 & 0 & 53 & 1 & $1.8$ & $[-4.0,\,30.0]$ & $0.20$ \\
+DEFER vs BEST-1 & 5 & 0 & 7 & 0 & $0.2$ & $[-3.9,\,8.0]$ & $0.11$ \\
+DEFER vs $k$-R/$\alpha$-T & 55 & 0 & 64 & 0 & $2.5$ & $[-7.3,\,85.1]$ & $0.22$ \\
+DEFER vs AG & 30 & 0 & 34 & 0 & $0.9$ & $[-3.6,\,85.2]$ & $0.14$ \\
+DEFER vs GR & 8 & 0 & 13 & 0 & $0.3$ & $[-3.1,\,12.5]$ & $0.10$ \\
+DEFER vs COMMIT & 26 & 0 & 32 & 0 & $1.1$ & $[-3.5,\,85.2]$ & $0.14$ \\
+DEFER vs DEFER-P & 1 & 5 & 2 & 8 & $0.0$ & $[-5.2,\,5.5]$ & $0.00$ \\
+DEFER-P vs BEST-1 & 10 & 0 & 23 & 0 & $0.1$ & $[-0.5,\,8.7]$ & $0.13$ \\
+\hline
+\end{tabular}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Exploratory regression of the gain of DEFER over BEST-1 (in percentage points) on properties of the synthetic networks: coefficients per standard deviation, bootstrap intervals that resample the twelve generated networks, and rank correlations.}\label{tab:structure}
 \footnotesize
-\input{tables/structure}
+\begin{tabular}{@{}lrrr@{}}
+\hline
+\up Predictor (standardized) & coefficient & 95\% interval & Spearman $\rho$ \\
+\hline
+\up exposed alternatives per budget unit (log) & $0.28$ & $[0.02,\,0.55]$ & $0.27$ \\
+activation probability & $-0.10$ & $[-1.30,\,0.30]$ & $-0.10$ \\
+degree heterogeneity $\langle k^2\rangle/\langle k\rangle^2$ (log) & $0.50$ & $[0.05,\,1.06]$ & $0.13$ \\
+clustering & $-0.12$ & $[-0.48,\,0.18]$ & $0.07$ \\
+cascade size without blocking (log) & $0.47$ & $[-0.04,\,1.13]$ & $0.14$ \\
+\hline
+\end{tabular}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Source-integrated sampling with different numbers of targets, and AG: spread prevented by the one-shot plan in percent ($R_0=1.5$, $b=20$, $60$ seed sets per network, $4000$ common evaluation samples; the values therefore differ from Tables~\ref{tab:levels-10}--\ref{tab:levels-50}, which use other seed sets and $120$ cascades).}\label{tab:sigsize}
 \footnotesize
-\fittable{\input{tables/sigsize}}
+\fittable{\begin{tabular}{@{}lrrrrrr@{}}
+\hline
+\up Plan & power-grid & euroroad & ca-GrQc & LastFM-Asia & p2p-Gnutella08 & mean \\
+\hline
+\up SIG, 4,096 targets & 88.2 & 45.0 & 83.1 & 80.0 & 58.0 & 70.9 \\
+SIG, 16,384 targets & 89.6 & 46.0 & 86.0 & 81.7 & 60.2 & 72.7 \\
+SIG, 65,536 targets & 89.9 & 46.4 & 86.6 & 82.4 & 61.4 & 73.3 \\
+SIG, 262,144 targets & 90.0 & 46.4 & 86.9 & 82.6 & 61.8 & 73.5 \\
+AG, 1,000 samples & 94.5 & 51.5 & 88.3 & 82.8 & 62.3 & 75.9 \\
+\hline
+\end{tabular}}
 \end{table}
 
 \clearpage
