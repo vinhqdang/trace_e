@@ -195,7 +195,7 @@ REVIEWER 2, COMMENT 6
 - Intervals and effect sizes: pooled comparisons have 95% bootstrap intervals. Standardized paired effect sizes are reported for the primary comparisons (Table 7) and for the single settings (Tables 8 and B.9).
 - Corrections: Holm's method controls the probability of any false positive within each family, and the numbers of discoveries at a false discovery rate of 5% are given as well.
 - Replication: each cell of the main benchmark has 60 independent seed sets with two cascades each, and the primary analysis pools ten networks, that is, 600 seed sets per comparison. The seed set is the unit of analysis, because cascades that share a seed set are not independent.
-- Low-probability events: where fewer than two vertices are reached without blocking (the Internet topology under constant probabilities) percentages are noise. The tables leave these cells empty, and Table B.2 shows that the primary conclusions hold without this network.
+- Low-probability events: where fewer than two vertices are reached without blocking (the Internet topology under constant and heterogeneous probabilities with fixed R0) percentages are noise. The tables leave these cells empty, and Table B.2 shows that the primary conclusions hold without this network.
 - Wording: "significant" refers to Holm-adjusted results only.
 
 In the new main benchmark 11 of the 15 primary tests are significant after correction, all in favor of DEFER. In the three supercritical models it prevents 3.6 to 11.6 percentage points more of the spread than source-integrated sampling and 1.4 to 2.7 points more than the best one-shot plan. In the weighted cascade model no primary test is significant. In 150 single settings DEFER is never significantly worse.
