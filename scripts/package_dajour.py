@@ -49,7 +49,7 @@ def repo_zip(out, test=True):
     keep = ["REPRODUCE.md", "requirements-defer.txt", "trace_e/__init__.py", "trace_e/graphs.py", "trace_e/metrics.py", "trace_e/logging_utils.py", "trace_e/blocking/imin.py",
             "trace_e/sequential/containers.py", "trace_e/sequential/dominators.py", "trace_e/sequential/simulator.py", "scripts/adaptivity_gap.py",
             "scripts/run_revision_suite.py", "scripts/revision_extra.py", "scripts/revision_report.py", "scripts/fetch_networks.py",
-            "tests/test_adaptive_engine.py", "tests/test_adaptive_stats.py"]
+            "tests/test_adaptive_engine.py", "tests/test_adaptive_delayed.py", "tests/test_adaptive_stats.py"]
     keep += ["trace_e/adaptive/" + f for f in os.listdir(os.path.join(ROOT, "trace_e", "adaptive")) if f.endswith(".py")]
     keep += [f"data/networks/{n}.csv" for n in "cagrqc cahepth gnutella08 wikivote facebook emaileucore lastfmasia euroroad internetas powergrid karate dolphin iceland highschool2013".split()]
     for b, _, fs in os.walk(os.path.join(ROOT, "results", "adaptive3")):

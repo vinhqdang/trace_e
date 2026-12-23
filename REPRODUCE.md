@@ -16,7 +16,7 @@ pip install -r requirements-defer.txt
 `requirements-defer.txt` pins the versions used for the reported results.
 
 ```bash
-python -m pytest -q tests/test_adaptive_engine.py tests/test_adaptive_stats.py
+python -m pytest -q tests/test_adaptive_engine.py tests/test_adaptive_delayed.py tests/test_adaptive_stats.py
 ```
 
 The tests compare the compiled engine with independent reference implementations (AdvancedGreedy, GreedyReplace,
@@ -62,6 +62,7 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 | DEFER-L | `defer` | alpha-T | `aT@alpha` |
 | DEFER, no start plan | `deferI@cold` | COMMIT, Proximity | `commit`, `proximity` |
 | DEFER, kappa = 0, 2 | `deferI@m0`, `deferI@m2` | look-ahead of h rounds | `nopush@h1`, `nopush@h2` |
+| one-shot, known delay | `best1d` | DEFER, known delay | `deferd` |
 | alpha-T, original scaling | `aTo@alpha` | DEFER-L with mean, median, next-unit price | `defer@lam1`, `defer@lam2`, `defer@lam3` |
 
 The sample size `theta` in the configurations is half of the paper's (`theta = 200` means 400 + 400 samples per round).
@@ -76,6 +77,7 @@ python scripts/run_revision_suite.py synthetic     # Section 5.4
 python scripts/run_revision_suite.py robustness    # Section 5.5
 python scripts/run_revision_suite.py sensitivity   # Section 5.6
 python scripts/run_revision_suite.py tolerance     # Section 5.3 (added after the main runs)
+python scripts/run_revision_suite.py delay         # Section 5.5 (added after the robustness runs)
 python scripts/run_revision_suite.py effort        # Section 5.3 (added after the main runs)
 python scripts/run_revision_suite.py shadow        # Section 5.6 (added after the main runs)
 python scripts/revision_extra.py star              # Section 5.2
@@ -97,5 +99,5 @@ deterministic, except decomposition runs that stop at the time limit.
 python scripts/revision_report.py      # writes paper/dajour-defer/tables/*.tex, figures/*.pdf and results/adaptive3/report.json
 ```
 
-The script rebuilds the parts whose raw results are present; name parts (`main`, `equal`, `rivals`, `star`, `trees`, `synthetic`, `robustness`,
+The script rebuilds the parts whose raw results are present; name parts (`main`, `equal`, `rivals`, `star`, `trees`, `synthetic`, `robustness`, `delay`,
 `sensitivity`, `tolerance`, `effort`, `shadow`, `startol`, `benders`, `sigsize`, `scaling`) to rebuild only those.

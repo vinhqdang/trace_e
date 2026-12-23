@@ -244,7 +244,7 @@ def _instance(job):
                         kw["margin"] = float(arg[1:])
                     if pid == 7:
                         kw["classes"] = 8
-                    if arg.startswith("c"):
+                    if arg.startswith("c") and arg != "cold":
                         kw["classes"] = int(arg[1:])
                     if arg == "cold":  # no standing plan: the first challenger is adopted if it beats doing nothing
                         start = none

@@ -96,6 +96,16 @@ The controller plans with the independent cascade model, exact probabilities, co
 
 \paragraph{Delayed interventions} Delay is the assumption that matters most. If blocks become effective one or two rounds later than the controller believes, DEFER prevents only $25.9\%$ and $22.2\%$ of the spread. It is then significantly worse than SIG and $k$-R, by $14$--$22$ pp. The reason is the rule itself: a vertex is blocked when the cascade is next to it, and a late block then misses. BEST-1 suffers almost as much, because AG and GR block mostly neighbors of the seeds; the plans of SIG lie farther out.
 
-@@DELAY@@
+\paragraph{Known delay} In practice the delay is often known, for example when a quarantine order takes a day to enforce. A block ordered now then protects a vertex only if the cascade does not reach it within $\ell$ rounds. On a live-edge sample all vertices reached within $\ell$ rounds can therefore be merged into the source, and AG on the merged samples optimizes the delayed objective. We use this plan as an additional one-shot candidate, choose the starting plan by simulating the delay, order a planned vertex once it is within $\ell+1$ hops of the frontier (free by Lemma~\ref{lem:defer-free}), and re-plan with a held-out test under the delayed dynamics. The argument of Theorem~\ref{thm:defer-dominates} applies unchanged, because the test samples follow the process that is actually controlled. Price policies are not used in this version.
+
+Table~\ref{tab:delay} shows that knowing the delay removes most of the damage. DEFER now prevents $65.2\%$ and $57.1\%$ of the spread, $18$--$19$ pp more than SIG and $17$--$21$ pp more than $k$-R, neither of which is told the delay. Most of this gain comes from planning with the delay and not from adapting: the best one-shot plan with the same knowledge is only $1.6$ and $1.9$ pp behind, a significant difference that arises mainly on the power grid ($4.5$ and $5.6$ pp).
+
+\begin{table}[t]
+\centering
+\caption{Delayed interventions with and without knowledge of the delay (in rounds): spread prevented and paired differences with $95\%$ intervals; same networks, seed sets and cascades as in Table~\ref{tab:robustness}. One-shot, known: the best of AG, GR, SIG and the delay-aware AG plan under the delayed dynamics. Holm correction over eight tests.}\label{tab:delay}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/delay}}
+\end{table}
 
 @@SENSBLOCK@@
