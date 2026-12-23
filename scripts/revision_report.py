@@ -416,7 +416,7 @@ def part_trees():
     rows = []
     for (k, p), z in T.groupby(["kind", "p"], sort=False):
         ex = {q: z[q].sum() / z.bound.sum() - 1 for q in ("sig", "best1", "kR", "nopush", "deferI")}
-        rows.append(f"{lab[k]} & {p:g} & {z.none.mean():.1f} & {z.bound.mean():.2f} & " + " & ".join(f"{z[q].mean():.2f}" for q in ("sig", "best1", "kR", "nopush", "deferI")) + f" & {pct(ex['best1'], 0)} & {pct(ex['deferI'], 0)}")
+        rows.append(f"{lab[k]} & {p:g} & {z.none.mean():.1f} & {z.bound.mean():.2f} & " + " & ".join(f"{z[q].mean():.2f}" for q in ("sig", "best1", "kR", "nopush", "deferI")) + f" & {pct(ex['best1'], 0)} & ${round(100 * ex['deferI'])}$")
         REP.setdefault("trees", {})[f"{k}{p}"] = ex | dict(none=float(z.none.mean()), bound=float(z.bound.mean()))
     S = lambda q: float((T.none - T[q]).sum() / (T.none - T.bound).sum())
     REP["trees_all"] = {q: S(q) for q in ("sig", "best1", "kR", "nopush", "deferI")}
@@ -560,7 +560,7 @@ def part_robustness():
         L = z["lev"]
         rows.append(f"{k[1]} & {pct(L['best1'])} & {pct(L['nopush'])} & {pct(L[z['h']])} & {pct(L['deferI'])} & {c(z['sig'])} & {c(z['best1'])} & {c(z['kR'])}")
     REP["robustness"] = {k[1]: {a: b for a, b in v.items()} for k, v in Z.items()}
-    tex("robustness", tabular(r"p{0.27\textwidth}rrrrrrr", r" & \multicolumn{4}{c}{spread prevented (\%)} & \multicolumn{3}{c}{DEFER minus \dots\ (pp)} \\" "\n" r"Violation & BEST-1 & DEFER-P & look-ahead & DEFER & SIG & BEST-1 & $k$-R", rows))
+    tex("robustness", tabular(r">{\raggedright\arraybackslash}p{0.27\textwidth}rrrrrrr", r" & \multicolumn{4}{c}{spread prevented (\%)} & \multicolumn{3}{c}{DEFER minus \dots\ (pp)} \\" "\n" r"Violation & BEST-1 & DEFER-P & look-ahead & DEFER & SIG & BEST-1 & $k$-R", rows))
 
 
 def part_delay():

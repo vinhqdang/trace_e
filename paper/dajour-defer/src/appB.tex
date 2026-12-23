@@ -4,63 +4,63 @@
 \centering
 \caption{Stars of paths with $L=30$: expected or mean number of vertices saved. ``Waiting'' blocks nothing in round $0$; the standard error of DEFER is in parentheses.}\label{tab:star}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/star}}
+\fittable{\input{tables/star}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{The primary analysis without the Internet-AS network. Format as in Table~\ref{tab:main-pooled}; Holm correction over $15$ tests.}\label{tab:main-noas}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/main_noas}}
+\fittable{\input{tables/main_noas}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=10$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-10}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/main_levels_10}}
+\fittable{\input{tables/main_levels_10}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=20$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-20}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/main_levels_20}}
+\fittable{\input{tables/main_levels_20}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=50$. Bold: largest value in the row after rounding; dashes: fewer than two vertices are reached without blocking. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-50}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/main_levels_50}}
+\fittable{\input{tables/main_levels_50}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Estimators of the shadow price in the local rule DEFER-L: spread prevented (in percent) and paired differences with $95\%$ intervals; $R_0=1.5$, $b=20$. The first row is the rule of Section~\ref{sec:pushdown}. Holm correction over the eight tests; none is significant.}\label{tab:shadow}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/shadow}}
+\fittable{\input{tables/shadow}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{One-shot plans with more samples ($20{,}000$ for AG, GR and the choice among the plans, $65{,}536$ targets for SIG): paired differences in percentage points with $95\%$ intervals; networks and budget as in Table~\ref{tab:equal}. Holm correction over the eight tests.}\label{tab:effort}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/effort}}
+\fittable{\input{tables/effort}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{The $\alpha$-T policy with its original scaling: additional spread prevented by DEFER in percentage points with $95\%$ intervals, pooled over ten networks and three budgets. The nine rules are the seven tolerances, $k$-R with $b/3$ per round and the pre-specified $\alpha$-T policy. Holm correction over the $40$ tests of the first eight rows and separately over the five tests of the last row.}\label{tab:tolerance}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/tolerance}}
+\fittable{\input{tables/tolerance}}
 \end{table}
 
 \begin{table}[!htbp]
 \centering
 \caption{Synthetic networks: number of the $144$ settings with a significant difference after Holm correction and at a false discovery rate of $5\%$, and size of the differences. Format as in Table~\ref{tab:main-tally}.}\label{tab:synthetic}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/synthetic_tally}}
+\fittable{\input{tables/synthetic_tally}}
 \end{table}
 
 \begin{table}[!htbp]
@@ -74,6 +74,6 @@
 \centering
 \caption{Source-integrated sampling with different numbers of targets, and AG: spread prevented by the one-shot plan in percent ($R_0=1.5$, $b=20$, $60$ seed sets per network, $4000$ common evaluation samples; the values therefore differ from Tables~\ref{tab:levels-10}--\ref{tab:levels-50}, which use other seed sets and $120$ cascades).}\label{tab:sigsize}
 \footnotesize
-\resizebox{\textwidth}{!}{\input{tables/sigsize}}
+\fittable{\input{tables/sigsize}}
 \end{table}
 

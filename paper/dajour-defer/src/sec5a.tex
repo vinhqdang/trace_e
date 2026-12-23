@@ -11,7 +11,7 @@ The experiments answer six questions. How close is DEFER to the best possible ad
 \caption{Empirical networks. $\langle k^2\rangle/\langle k\rangle^2$ measures degree heterogeneity (it is $1$ for equal degrees); clustering is the average local coefficient; modularity is that of a Louvain partition.}\label{tab:networks}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{\input{tables/networks}}
+\fittable{\input{tables/networks}}
 \end{table}
 
 \paragraph{Activation probabilities} The probability models are chosen to cover small and large cascades. In the \emph{constant} model all edges have the same probability, set so that $R_0:=p\,(\langle k^2\rangle/\langle k\rangle-1)$ (with $\langle k\rangle$ the mean degree and $\langle k^2\rangle$ the mean squared degree), the mean number of further activations caused by a vertex that was reached along a random edge, equals $0.8$ (subcritical), $1.2$ or $1.5$ (supercritical). In the \emph{heterogeneous} model every directed edge has its own probability, drawn from a Beta distribution whose mean is the constant value for $R_0=1.5$ and whose parameters sum to two, so that most edges are much weaker or much stronger than the mean. In the \emph{weighted cascade} model $p(u,v)=1/\deg(v)$, the setting of most of the influence minimization literature. Fixing $R_0$ instead of $p$ makes networks of different density comparable.

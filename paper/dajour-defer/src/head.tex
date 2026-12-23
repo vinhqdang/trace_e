@@ -1,4 +1,5 @@
 \documentclass[preprint,11pt]{elsarticle}
+\usepackage[a4paper,textwidth=16cm,textheight=23.5cm,centering]{geometry}
 \usepackage{amsmath,amssymb,amsthm,amsfonts,bm}
 \usepackage{graphicx}
 \usepackage{array}
@@ -37,6 +38,8 @@
 \renewcommand{\floatpagefraction}{0.75}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{5}
+\newsavebox{\fitbox}
+\newcommand{\fittable}[1]{\sbox{\fitbox}{#1}\ifdim\wd\fitbox>\textwidth\resizebox{\textwidth}{!}{\usebox{\fitbox}}\else\usebox{\fitbox}\fi}
 \begin{document}
 
 \begin{frontmatter}
