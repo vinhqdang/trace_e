@@ -100,7 +100,8 @@ if __name__ == "__main__":
         shutil.copy(tex(src, figs), os.path.join(PKG, name))
     shutil.copy(tex(os.path.join(P, "defer_dajour.tex")), os.path.join(SUB, "defer_dajour_with_authors.pdf"))
     shutil.copy(os.path.join(P, "package", "Highlights.docx"), os.path.join(PKG, "5_Highlights.docx"))
-    shutil.copy(os.path.join(W, "Replies_to_paste.txt"), os.path.join(PKG, "0_Replies_to_paste.txt"))
+    for i in (1, 2):
+        shutil.copy(os.path.join(W, f"Paste_Reviewer_{i}.txt"), os.path.join(PKG, f"0_Paste_in_box_Reviewer_{i}.txt"))
     t = re.search(r"Data and code availability\}\\\\\n(.*?)\n", open(os.path.join(P, "package", "Title_page.tex"), encoding="utf8").read()).group(1)
     open(os.path.join(PKG, "8_Data_statement_for_Editorial_Manager.txt"), "w", encoding="utf8").write(re.sub(r"\\url\{([^}]*)\}", r"\1", t) + "\n")
     latex_zip(blind, os.path.join(PKG, "6_LaTeX_source_blinded.zip"))

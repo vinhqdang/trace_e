@@ -55,7 +55,18 @@ Manuscript DAJOUR-D-26-00787\\ \emph{A Deferred Frontier Blocking Framework for 
 intro = os.path.join(H, "intro.md")
 if os.path.exists(intro):
     L.append(block(open(intro, encoding="utf8").read().strip()))
-P = ["Replies for the reviewer-response form, manuscript DAJOUR-D-26-00787. Each block is the reply to one comment.\n"]
+ASC = [("sd²/(sd² + θδ²)", "sd^2 / (sd^2 + theta * delta^2)"), ("(1/(2√θ)) E[Σ sd_t]", "(1 / (2 sqrt(theta))) * E[sum of sd_t]"), ("sd_t/(2√θ)", "sd_t / (2 sqrt(theta))"),
+       ("→", "->"), ("∞", "infinity"), ("θ", "theta"), ("δ", "delta"), ("λ", "lambda"), ("α", "alpha"), ("ő", "o"), ("é", "e"), ("ı", "i"), ("ş", "s")]
+
+
+def plain(s):  # the submission form has one text box per reviewer; plain ASCII survives any form
+    for a, b in ASC:
+        s = s.replace(a, b)
+    s.encode("ascii")
+    return s
+
+
+P = {}
 for pre, who, word in SETS:
     L.append(rf"\section*{{{who}}}")
     for k in C:
@@ -63,9 +74,15 @@ for pre, who, word in SETS:
             n = k[len(pre):]
             body = block(R[k])
             L.append(rf"\com{{{word}}}{{{n}}}{{{block(C[k])}}}" + ("\\par\n" if body.startswith(r"\begin") else "") + body)
-            P.append(f"{'=' * 78}\n{who.upper()}, {word.upper()} {n}\n{'=' * 78}\n{R[k]}\n")
+            if who.startswith("Reviewer"):
+                P.setdefault(who, []).append(f"COMMENT {n}\n\n{plain(R[k])}")
 L.append(r"\end{document}")
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, "Response_letter.tex"), "w", encoding="utf8").write("\n\n".join(L) + "\n")
-open(os.path.join(OUT, "Replies_to_paste.txt"), "w", encoding="utf8").write("\n".join(P))
+OPEN = ("We sincerely thank the reviewer for the time spent on our manuscript and for the careful and constructive comments. Below we reply to each comment, "
+        "using the reviewer's numbering. Section, table and theorem numbers refer to the revised manuscript unless we state otherwise.")
+for who, b in P.items():
+    t = OPEN + "\n\n\n" + "\n\n\n".join(b) + "\n"
+    open(os.path.join(OUT, f"Paste_{who.replace(' ', '_')}.txt"), "w", encoding="ascii").write(t)
+    print(who, len(b), "replies,", len(t), "characters")
 print("comments", len(C), "longest reply", max((len(v), k) for k, v in R.items()))

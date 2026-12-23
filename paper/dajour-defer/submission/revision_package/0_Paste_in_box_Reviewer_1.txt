@@ -1,0 +1,49 @@
+We sincerely thank the reviewer for the time spent on our manuscript and for the careful and constructive comments. Below we reply to each comment, using the reviewer's numbering. Section, table and theorem numbers refer to the revised manuscript unless we state otherwise.
+
+
+COMMENT 1
+
+We thank the reviewer for this comment and agree that this was a serious gap. We have now implemented both policies of Shi et al. (2019), the k-R installment policy and the alpha-T tolerance policy, for the independent cascade model, with the same sampling engine and the same number of samples per round as DEFER after round 0. We include both in the main benchmark, the synthetic networks and the star instances, and we use k-R also on the trees and in the experiments with violated assumptions. We vary their parameters in Section 5.3. During our own checks we noticed that our first version of the alpha-T rule can never wait in round 0, because its tolerance is relative to the initial expected spread. We therefore added the original rule, whose tolerance is a fraction of the reachable vertices, with seven tolerances on the same seed sets and cascades. In the primary analysis we compare DEFER with the better of the two. DEFER prevents 2.8 to 5.6 percentage points more of the spread than the better of the two policies in the supercritical models, all significant. If the best of nine parameter versions is chosen in hindsight for every setting, including the original tolerance rule, the advantage is still 2.6 to 5.2 points in every model except the weighted cascade, where it is not significant. In the pooled comparison DEFER is ahead of every parameter version. On single networks some versions prevent more (on LastFM-Asia by up to 4.3 points, on ca-GrQc by up to 0.8), but no single value is good on all networks. We also added a technical comparison in Section 2.2 and Table 2.
+
+Please see Section 2.2, Table 2 and Section 5.3 for the details.
+
+
+COMMENT 2
+
+We are grateful to the reviewer for this careful observation. It is correct for the first submission, and it led us to change the algorithm.
+
+- One algorithm, both results: we replaced the push-down rule by price policies, which put one price on every unit of budget and are accepted only after a test on fresh samples. The resulting algorithm satisfies the finite-sample guarantee (Theorem 2) and also attains the unbounded gap on the star of paths (Theorem 3, for large theta and an optimal initial plan).
+- Bounded test error: in Theorem 2 we bound the probability of accepting a replacement that is worse by delta by sd^2 / (sd^2 + theta * delta^2), and the total expected loss of a run by (1 / (2 sqrt(theta))) * E[sum of sd_t].
+- Clear labels: in Table 4 we state which claims hold for which variant. The variant without price policies (DEFER-P) still equals the one-shot plan on the star of paths, and the old push-down rule (DEFER-L) still has no guarantee; we keep both as ablations only.
+
+Please see Section 4 and Table 4 for the revised algorithm and its guarantees.
+
+
+COMMENT 3
+
+We thank the reviewer for this helpful suggestion. We have followed it and went one step further.
+
+- Equal budget: we added AG-E and GR-E, the AG and GR plans computed from as many samples as the most demanding DEFER run on the same instance (up to 40,000). On five networks with R0 = 1.5 and b = 20 these one-shot plans use about 20,500 samples instead of 1,000 and do not improve measurably. DEFER still prevents 13.1 percentage points more than AG-E and 5.8 points more than GR-E, and 6.2 points more than BEST-1 with 20,000 samples.
+- Larger base sample: we now let AG and GR plan with 1,000 samples in Sections 5.3 to 5.6, apart from the comparisons with still larger samples. In Section 5.7 all methods share a smaller sample so that the exact method can be solved.
+- Stronger reference: we no longer use AG as the main reference but the best of three one-shot plans (AG, GreedyReplace and the most recent method, source-integrated sampling), chosen on fresh samples. DEFER starts from exactly this plan, so the difference is due to adapting.
+- Proximity: we kept this simple baseline in the main benchmark. DEFER prevents 2.9 to 23.3 percentage points more of the spread, significantly in all five probability models.
+
+Please see Sections 5.1 and 5.3 for the details.
+
+
+COMMENT 4
+
+We thank the reviewer for noticing this mismatch. The reviewer is right, and we have removed the old criteria.
+
+- Theory: in the new Proposition 1 we show that the effect of fan-out is not what we had written. A frontier with many exposed alternatives per unit of budget favors waiting, but a likely gateway with many children (a hub) favors blocking at once, because reacting later would require blocking all its children. The proposition covers gateway instances only. It suggested that sparse networks without hubs gain more, as grids and Watts-Strogatz networks seemed to do in the first submission, but the new experiments do not confirm this (next point).
+- Evidence: in Section 5.4 we examine this on six network families, four levels of R0 and three budgets. Our data do not confirm the suggestion, and we say so in the manuscript. Gains over the best one-shot plan are small on synthetic networks (0.9 percentage points on average, significant in 5 of 144 settings, never significantly negative); on average they are largest on scale-free networks (1.8 points), followed by Erdos-Renyi graphs (1.4), and five structural predictors together explain only 15% of the variance. We therefore withdrew the claim that structure tells in advance where adapting pays.
+- Text: we deleted the claim about high-fan-out gatekeepers, and we now state the practical criteria in Section 6 in terms of the quantities that the theory and the experiments support.
+
+Please see Proposition 1, Section 5.4 and Section 6 for these changes.
+
+
+COMMENT 5
+
+We thank the reviewer for this interesting question and for the two references. We have added experiments with structural failures to Section 5.5: 5% or 20% of the vertices fail at random, the 5% of vertices with the highest degree fail, or 20% of the edges fail. The controller does not know about the failures and plans on the intact network. With random failures DEFER prevents 6.8 to 11.7 percentage points more of the spread than source-integrated sampling, and 3.0 to 5.7 points more than the best one-shot plan (significant for 20% failed vertices). When the hubs fail, DEFER and the best one-shot plan prevent only about a third of the spread and do not differ significantly. These experiments use three networks with R0 = 1.5 and b = 20. We now cite and discuss both suggested references, on robust and influential networks under structural failures, in Section 2.2. They select networks or nodes with failures in mind, while we ask whether a containment policy remains reliable when failures occur unnoticed.
+
+Please see Section 5.5 for the full results.
