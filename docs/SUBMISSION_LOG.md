@@ -123,3 +123,12 @@ The Editor-in-Chief sent the submission back (DAJOUR-D-26-00787) with five-day d
 - Highlights replaced with the five sentences supplied by the editor.
 - Also fixed "Appendix Appendix C" in cross-references.
 - Files: `paper/dajour-defer/defer_dajour.tex`, `paper/dajour-defer/package/`, `paper/dajour-defer/submission/`.
+
+## Paper A: major revision requested (resubmission due 2027-01-11)
+
+Decision on DAJOUR-D-26-00787: major revision, with comments from the Editor-in-Chief, the Associate Editor and two reviewers (33 comments). State of the revision:
+
+- New algorithm (price policies instead of the local push-down rule), new theory (Theorems 1 to 4), all experiments designed and run again. Raw results in `results/adaptive3/`, guide in `REPRODUCE.md`. The pilot results of the former design (`results/adaptive2/`) were removed; they remain in the git history.
+- Files to upload: `paper/dajour-defer/submission/revision_package/`, numbered in order. `0_Replies_to_paste.txt` holds one reply per comment for the submission system, `8_Data_statement_for_Editorial_Manager.txt` the text for the data statement field.
+- The folder `paper/dajour-defer/submission/dajour_package/` belongs to the first submission and must not be uploaded.
+- Highlights 2, 4 and 5 differ from the sentences supplied by the editor, because the former versions no longer match the results.
