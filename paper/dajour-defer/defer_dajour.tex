@@ -530,7 +530,17 @@ DEFER saves less than the one-shot optimum in none of the $156$ instances and mo
 \caption{Savings on the stars of paths with $L\ge5$, relative to the best one-shot plan (logarithmic axes). On the diagonal a policy is optimal; below the horizontal line it is worse than the one-shot plan. The local push-down rule falls below the line when the budget covers all gateways.}\label{fig:star}
 \end{figure}
 
-@@TREES@@
+\paragraph{Trees with a lower bound} On trees with a single seed, Theorem~\ref{thm:price} gives a lower bound on the expected spread of every adaptive policy, the maximum over the price $\lambda$ of the priced optimum minus $\lambda b$. We compute it for four families of trees (random recursive trees and preferential-attachment trees with $2000$ vertices, and random spanning trees of the power grid and of the euroroad network), uniform probabilities $0.5$, $0.7$ and $0.9$ and budgets $1$, $3$ and $5$, with $50$ random trees and seeds each and $40$ cascades per seed.
+
+Table~\ref{tab:trees} shows that DEFER is close to optimal here. Summed over all $1800$ instances its mean spread is $3\%$ above the bound ($95\%$ interval $1$--$5\%$), so it attains at least $99.9\%$ of the largest reduction that any adaptive policy could achieve in expectation, up to sampling error. BEST-1 attains $66\%$ and $k$-R $99\%$; in terms of remaining spread $k$-R is still $56\%$ above the bound. DEFER-P is as good as DEFER ($p=0.49$). With one seed on a tree the cascade approaches each planned vertex along a single path, so deferral with re-planning is sufficient, and price policies are not needed. The largest gaps occur on the spanning trees of the two infrastructure networks. We cannot tell whether they are due to the policy or to the bound, which need not be tight.
+
+\begin{table}[t]
+\centering
+\caption{Trees with one seed: mean spread without blocking, lower bound for every adaptive policy (Theorem~\ref{thm:price}), mean spread of each method, and excess over the bound, averaged over three budgets. Values slightly below the bound are possible because the spread is estimated from $40$ cascades per seed and the bound refers to the expectation.}\label{tab:trees}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{\input{tables/trees}}
+\end{table}
 
 \subsection{Main comparison on empirical networks}\label{sec:defer-experiments}
 
