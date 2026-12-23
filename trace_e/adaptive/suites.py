@@ -90,4 +90,10 @@ def shadow():
              "policies": ["none", "best1", "defer", "defer@lam1", "defer@lam2", "defer@lam3", "deferI"]} for n in THREE]
 
 
-SUITES = dict(tolerance=tolerance, effort=effort, shadow=shadow, main=main, synthetic=synthetic, equal=equal, rivals=rivals, robustness=robustness, sensitivity=sensitivity)
+def delay():
+    """Added after the robustness runs: planning with a known delay; same seed sets and realizations as the delay cells of ``robustness``."""
+    return [{**B, "network": n, "r0": 1.5, "budgets": [20], "instances": 60, "draws": 2, "delay": d,
+             "policies": ["none", "sig", "best1", "kR@3", "deferI", "agd", "best1d", "deferd"]} for d in (1, 2) for n in THREE]
+
+
+SUITES = dict(delay=delay, tolerance=tolerance, effort=effort, shadow=shadow, main=main, synthetic=synthetic, equal=equal, rivals=rivals, robustness=robustness, sensitivity=sensitivity)

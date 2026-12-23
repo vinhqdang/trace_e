@@ -19,6 +19,7 @@ import numpy as np
 from scipy.stats import norm
 
 from ..graphs import CSRGraph, load_network, to_csr
+from . import delayed as D
 from . import engine as E
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -198,6 +199,18 @@ def _instance(job):
                     r = run(0, none, 0, d)
                 elif base in ("proximity", "ag", "gr", "lsbm", "sig", "best1"):
                     r = run(0, plan, b, d)
+                elif base in ("agd", "best1d", "deferd"):  # planning with the delay known to the controller
+                    if "agd" not in plans:
+                        ell, eff = cfg["delay"], np.full(g.n, D.NEVER)
+                        a = (g.indptr, g.indices, p_plan, seeds, forb, eff, ell)
+                        t = time.perf_counter()
+                        plans["agd"] = D.plan_greedy(*a, np.uint64(int(key0) + 31), th0, b)
+                        cand = ("ag", "gr", "sig", "agd")
+                        est = {q: D.evaluate(*a, plans[q], np.uint64(int(key0) + 32), th0).mean() for q in cand}
+                        plans["best1d"] = plans[min(cand, key=est.get)]
+                    t = time.perf_counter()
+                    r = D.episode(g.indptr, g.indices, p_plan, lives[d], seeds, b, plans["agd" if base == "agd" else "best1d"], 2 * th, epkey(d), cfg["delay"], replan=base == "deferd")
+                    r = np.array(list(r) + [time.perf_counter() - t], dtype=float)
                 elif base == "kR":  # arg = number of installments
                     r = run(5, none, b, d, k_per_round=int(np.ceil(b / float(arg or 5))))
                 elif base == "aT":  # arg = tolerance as a fraction of the initial estimated spread
