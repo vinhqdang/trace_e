@@ -24,5 +24,5 @@ a, b = full.index("\\author[a]"), full.index("\\begin{abstract}")
 bl = full[:a] + full[b:]
 a = bl.index("\\section*{CRediT"); b = bl.index("\\section*", a + 5)
 bl = bl[:a] + bl[b:]
-bl = re.sub(r"%%REPO-BEGIN.*?%%REPO-END", lambda m: "in a public repository; the link is given on the title page, and an anonymized copy is supplied with the submission, to preserve anonymity during review", bl, flags=re.S)
+bl = re.sub(r"%%REPO-BEGIN.*?%%REPO-END", lambda m: "in an anonymized public repository at \\url{https://doi.org/10.5281/zenodo.25583740}", bl, flags=re.S)
 open(os.path.join(P, "package", "Manuscript_blinded.tex"), "w", encoding="utf8").write(bl)

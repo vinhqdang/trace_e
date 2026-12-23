@@ -152,8 +152,8 @@ Please see Section 6.1 and Table 18 for the revised discussion.
 
 COMMENT 15
 
-We apologize that the repository was not directly accessible in the first submission. We now supply an anonymized copy as supplementary material with the revised submission, so that it is accessible to the reviewers. It contains the code, the networks, the configuration and seeds of every experiment, the raw results and a step-by-step guide that maps every table and figure with computational results to its raw results and a command. We describe these contents in the section "Data and code availability" as well.
+We apologize that the repository was not directly accessible in the first submission. We have now deposited an anonymized copy on Zenodo (https://doi.org/10.5281/zenodo.25583740), which is publicly accessible, and we give this link in the manuscript. It contains the code, the networks, the configuration and seeds of every experiment, the raw results and a step-by-step guide that maps every table and figure with computational results to its raw results and a command. We describe these contents in the section "Data and code availability" as well.
 
 We have also collected the notation in Table 3 and checked it for consistency, and we generate all tables by one program from the raw results. In Table 4 we label every variant as guaranteed or heuristic, and in the text we separate theorems, exploratory analyses and empirical findings.
 
-Please see Tables 3 and 4, the section "Data and code availability" and the supplementary material.
+Please see Tables 3 and 4, the section "Data and code availability" and the Zenodo archive.

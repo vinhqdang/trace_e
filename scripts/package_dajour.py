@@ -102,9 +102,12 @@ if __name__ == "__main__":
     shutil.copy(os.path.join(P, "package", "Highlights.docx"), os.path.join(PKG, "5_Highlights.docx"))
     for i in (1, 2):
         shutil.copy(os.path.join(W, f"Paste_Reviewer_{i}.txt"), os.path.join(PKG, f"0_Paste_in_box_Reviewer_{i}.txt"))
-    t = re.search(r"Data and code availability\}\\\\\n(.*?)\n", open(os.path.join(P, "package", "Title_page.tex"), encoding="utf8").read()).group(1)
-    open(os.path.join(PKG, "8_Data_statement_for_Editorial_Manager.txt"), "w", encoding="utf8").write(re.sub(r"\\url\{([^}]*)\}", r"\1", t) + "\n")
+    t = " ".join(re.search(r"Data and code availability\}\n(.*?)\n\n", open(blind, encoding="utf8").read(), re.S).group(1).split())  # anonymized link: reviewers may see this field
+    open(os.path.join(PKG, "7_Data_statement_for_Editorial_Manager.txt"), "w", encoding="utf8").write(re.sub(r"\\url\{([^}]*)\}", r"\1", t) + "\n")
     latex_zip(blind, os.path.join(PKG, "6_LaTeX_source_blinded.zip"))
     latex_zip(os.path.join(P, "defer_dajour.tex"), os.path.join(SUB, "defer_dajour_latex.zip"))
-    repo_zip(os.path.join(PKG, "7_Supplement_reproduction_archive.zip"), "--no-test" not in sys.argv)
+    new, dep = os.path.join(W, "reproduction_archive.zip"), os.path.join(SUB, "zenodo_reproduction_archive.zip")
+    repo_zip(new, "--no-test" not in sys.argv)
+    a, b = ({n: z.read(n) for n in z.namelist()} for z in map(zipfile.ZipFile, (new, dep)))
+    print("files that differ from the archive deposited on Zenodo:", [n for n in sorted(set(a) | set(b)) if a.get(n) != b.get(n)])
     shutil.rmtree(W)

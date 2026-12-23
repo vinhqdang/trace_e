@@ -8,9 +8,9 @@ We thank the Editor-in-Chief for this clear list of requirements. We have reorga
 - Instructions: we wrote a step-by-step guide that lists, for every table and figure with computational results, the raw results and the command that generates it. One command rebuilds all tables and figures from the included raw results. We also give the commands that repeat the runs from scratch. Wall-clock times and the decomposition runs that end at the time limit depend on the machine; all other numbers are deterministic.
 - Tests: we added an automated test suite that compares our implementation with independent reference implementations, exhaustive enumeration and closed-form results.
 
-We have also aligned the statements in the manuscript, on the title page and in Editorial Manager, so that they describe the same contents; the blinded manuscript omits only the link. We supply an anonymized copy of the repository as supplementary material, so that the reviewers can use it without seeing the authors' names.
+We have also aligned the statements in the manuscript, on the title page and in Editorial Manager, so that they describe the same contents; the blinded manuscript links to an anonymized copy instead of the authors' repository. We have deposited this copy on Zenodo (https://doi.org/10.5281/zenodo.25583740), so that the reviewers can use it without seeing the authors' names.
 
-Please find the statement in the section "Data and code availability" of the revised manuscript and the anonymized repository in the supplementary material.
+Please find the statement in the section "Data and code availability" of the revised manuscript and the anonymized repository at the link above.
 
 ## E2
 We are grateful to the Editor-in-Chief for pointing out this inconsistency. Of the two options offered, we chose the first and now give a guarantee that is valid for the criterion as implemented, under the planning model of Section 3. The new Theorem 2 (Section 4.4, proof in Appendix A) makes no assumption that accepted replacements are truly better.
@@ -98,11 +98,11 @@ We agree with the Associate Editor, and we have moderated our claims accordingly
 Please see the revised abstract, Section 6 and Table 18.
 
 ## A10
-We thank the Associate Editor for this request. We have reorganized and documented the repository. It now contains the code, the networks or the scripts that download them, the random seeds, the parameter configuration of every experiment, the sampling procedures, the raw results, and a step-by-step guide that gives the raw results and the command for every table and figure with computational results. We supply an anonymized copy as supplementary material for the reviewers.
+We thank the Associate Editor for this request. We have reorganized and documented the repository. It now contains the code, the networks or the scripts that download them, the random seeds, the parameter configuration of every experiment, the sampling procedures, the raw results, and a step-by-step guide that gives the raw results and the command for every table and figure with computational results. We have deposited an anonymized copy for the reviewers on Zenodo (https://doi.org/10.5281/zenodo.25583740).
 
 We have also improved the presentation. We collected the notation in Table 3 and use it consistently, and we rewrote Algorithm 1 line by line with explicit budget updates. In Table 4 we label every variant as guaranteed or heuristic. We regenerated all result tables from the raw results by one program, so that numbers in different tables agree.
 
-Please see Tables 3 and 4, Algorithm 1 and the supplementary material.
+Please see Tables 3 and 4, Algorithm 1 and the Zenodo archive.
 
 ## R1.1
 We thank the reviewer for this comment and agree that this was a serious gap. We have now implemented both policies of Shi et al. (2019), the k-R installment policy and the α-T tolerance policy, for the independent cascade model, with the same sampling engine and the same number of samples per round as DEFER after round 0. We include both in the main benchmark, the synthetic networks and the star instances, and we use k-R also on the trees and in the experiments with violated assumptions. We vary their parameters in Section 5.3. During our own checks we noticed that our first version of the α-T rule can never wait in round 0, because its tolerance is relative to the initial expected spread. We therefore added the original rule, whose tolerance is a fraction of the reachable vertices, with seven tolerances on the same seed sets and cascades. In the primary analysis we compare DEFER with the better of the two. DEFER prevents 2.8 to 5.6 percentage points more of the spread than the better of the two policies in the supercritical models, all significant. If the best of nine parameter versions is chosen in hindsight for every setting, including the original tolerance rule, the advantage is still 2.6 to 5.2 points in every model except the weighted cascade, where it is not significant. In the pooled comparison DEFER is ahead of every parameter version. On single networks some versions prevent more (on LastFM-Asia by up to 4.3 points, on ca-GrQc by up to 0.8), but no single value is good on all networks. We also added a technical comparison in Section 2.2 and Table 2.
@@ -264,8 +264,8 @@ We agree with the reviewer that the organizational implications went beyond our 
 Please see Section 6.1 and Table 18 for the revised discussion.
 
 ## R2.15
-We apologize that the repository was not directly accessible in the first submission. We now supply an anonymized copy as supplementary material with the revised submission, so that it is accessible to the reviewers. It contains the code, the networks, the configuration and seeds of every experiment, the raw results and a step-by-step guide that maps every table and figure with computational results to its raw results and a command. We describe these contents in the section "Data and code availability" as well.
+We apologize that the repository was not directly accessible in the first submission. We have now deposited an anonymized copy on Zenodo (https://doi.org/10.5281/zenodo.25583740), which is publicly accessible, and we give this link in the manuscript. It contains the code, the networks, the configuration and seeds of every experiment, the raw results and a step-by-step guide that maps every table and figure with computational results to its raw results and a command. We describe these contents in the section "Data and code availability" as well.
 
 We have also collected the notation in Table 3 and checked it for consistency, and we generate all tables by one program from the raw results. In Table 4 we label every variant as guaranteed or heuristic, and in the text we separate theorems, exploratory analyses and empirical findings.
 
-Please see Tables 3 and 4, the section "Data and code availability" and the supplementary material.
+Please see Tables 3 and 4, the section "Data and code availability" and the Zenodo archive.
