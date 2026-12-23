@@ -1,7 +1,8 @@
 # Reproducing the DEFER paper
 
 This guide covers the paper *A Deferred Frontier Blocking Framework for Adaptive Influence Minimization and
-Network Decision-Making*. Every table and figure of the paper is produced by the commands below. The rest of the
+Network Decision-Making*. Every table and figure that reports a computational result is produced by the commands
+below (Section 5 lists them one by one); Tables 1-4 and 18 and Figures 1 and 2 are not computed. The rest of the
 repository contains other studies and is not needed.
 
 ## 1. Environment
@@ -41,7 +42,8 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 ## 3. Seeds and configurations
 
 * All configurations are listed in one file, `trace_e/adaptive/suites.py`; defaults are in `DEFAULTS` of
-  `trace_e/adaptive/bench.py`. Every result file stores its complete configuration as JSON.
+  `trace_e/adaptive/bench.py`. Every `.npz` result file stores its complete configuration as JSON.
+  The settings of the studies stored as `.json` files are written in `scripts/revision_extra.py`.
 * Master seed: 20270222. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
   from `SeedSequence([master seed, cell hash, i])`. Policies of a cell share seed sets and realizations.
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
@@ -106,3 +108,30 @@ python scripts/revision_report.py      # writes paper/dajour-defer/tables/*.tex,
 
 The script rebuilds the parts whose raw results are present; name parts (`main`, `equal`, `rivals`, `star`, `trees`, `synthetic`, `robustness`, `delay`,
 `sensitivity`, `tolerance`, `effort`, `shadow`, `startol`, `benders`, `sigsize`, `scaling`) to rebuild only those.
+
+Each row below gives the raw results in `results/adaptive3/`, the command that repeats the runs, and the part of
+`scripts/revision_report.py` that writes the table or figure (for example `python scripts/revision_report.py star`).
+S stands for `python scripts/run_revision_suite.py` and X for `python scripts/revision_extra.py`.
+
+| Table or figure | Raw results | Runs | Report part | Output file |
+|---|---|---|---|---|
+| Table 5 | `data/networks/` | none | `main` | `networks.tex` |
+| Table 6 | `trees.json` | X `trees` | `trees` | `trees.tex` |
+| Tables 7, 8 | `main/` | S `main` | `main` | `main_pooled.tex`, `main_tally.tex` |
+| Table 9 | `equal/` | S `equal` | `equal` | `equal.tex` |
+| Table 10 | `rivals/` | S `rivals` | `rivals` | `rivals.tex` |
+| Table 11 | `robustness/` | S `robustness` | `robustness` | `robustness.tex` |
+| Table 12 | `delay/` | S `delay` | `delay` | `delay.tex` |
+| Tables 13, 14, 15 | `sensitivity/` | S `sensitivity` | `sensitivity` | `sens_theta.tex`, `sens_variant.tex`, `sens_seeds.tex` |
+| Table 16 | `benders.json` | X `benders` | `benders` | `benders.tex` |
+| Table 17 | `scaling.json` | X `scaling` | `scaling` | `scaling.tex` |
+| Figure 3, Table B.1 | `star.json` | X `star` | `star` | `fig_star.pdf`, `star.tex` |
+| Figures 4, 5 | `main/` | S `main` | `main` | `fig_main_pooled.pdf`, `fig_main_forest.pdf` |
+| Figure 6, Table B.9 | `synthetic/` | S `synthetic` | `synthetic` | `fig_synthetic.pdf`, `synthetic_tally.tex` |
+| Tables B.2 to B.5 | `main/` | S `main` | `main` | `main_noas.tex`, `main_levels_10.tex`, `main_levels_20.tex`, `main_levels_50.tex` |
+| Table B.6 | `shadow/` | S `shadow` | `shadow` | `shadow.tex` |
+| Table B.7 | `effort/`, `equal/` | S `effort`, S `equal` | `effort` | `effort.tex` |
+| Table B.8 | `tolerance/`, `main/` | S `tolerance`, S `main` | `tolerance` | `tolerance.tex` |
+| Table B.10 | `synthetic/` | S `synthetic` | `synthetic` | `structure.tex` |
+| Table B.11 | `sigsize.json` | X `sigsize` | `sigsize` | `sigsize.tex` |
+| Section 5.2, original alpha-T rule on the stars (text only) | `startol.json` | X `startol` | `startol` | `report.json` |

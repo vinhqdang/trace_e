@@ -80,10 +80,11 @@ Spread on a sample is computed by running the policy on that sample round by rou
 \hline
 \up Variant & Definition & Status of its claims \\
 \hline
-\up DEFER & Algorithm~\ref{alg:defer} & finite-sample guarantee (Theorem~\ref{thm:defer-dominates}) \emph{and} unbounded gain over one-shot plans (Theorem~\ref{thm:adaptivity-gap}) \\
+\up DEFER & Algorithm~\ref{alg:defer} & finite-sample guarantee (Theorem~\ref{thm:defer-dominates}) \emph{and} unbounded gain over one-shot plans on the star of paths, for $\theta\to\infty$ and an optimal initial plan (Theorem~\ref{thm:adaptivity-gap}) \\
 DEFER-P & plan policies only: from round $1$ on, the challenger is a new AdvancedGreedy plan $\Pi(P')$; if no vertex of the standing plan is left, it is adopted without a test (pure deferral) & same finite-sample guarantee; no gain on the star of paths \\
 DEFER-S & instead of price policies, the challengers block an exposed vertex when its activation probability in this round times the number of vertices that can be reached only through it (mean over the selection samples that reach it) is at least a threshold; the threshold is chosen from a grid that halves from the largest such number down to at least $1/4$, with ties in favor of the smaller vertex index & same finite-sample guarantee; ablation \\
 DEFER-L & DEFER-P plus the local push-down rule of Section~\ref{sec:pushdown} & heuristic, no guarantee; can be worse than the plan it starts from \\
+DEFER-D & delayed form of DEFER-P for a known delay (Section~\ref{sec:exp-robust}) & finite-sample guarantee relative to its initial plan with delayed blocks \\
 \down COMMIT & re-plans in every round and blocks the whole plan at once & heuristic, no guarantee \\
 \hline
 \end{tabular}
@@ -148,7 +149,7 @@ DEFER-L & DEFER-P plus the local push-down rule of Section~\ref{sec:pushdown} & 
 \caption{The algorithm and the worked example. (a) The standing policy changes only after a comparison on fresh samples. (b) Each gateway $a_i$ is activated from the seed $s$ with probability $p$ and then starts a private path that the cascade follows with certainty. A one-shot policy must commit before it is known which gateways are activated; a price policy waits one round and blocks the first path vertex behind an active gateway.}
 \end{figure}
 
-\paragraph{Budget and feasibility} The number of blocked vertices never exceeds $b$: a plan policy holds at most $b_t$ vertices, a price policy stops when the budget is spent, and line~\ref{alg:act} subtracts what was used. A unit that is reserved for a planned vertex is spent only when that vertex is exposed. Until then the next challenger may spend it anywhere. If several exposed vertices reach the threshold in the same round and the budget does not cover all of them, those with the largest index are blocked. A deferred vertex that is never exposed costs nothing, so budget can be left over at the end. Table~\ref{tab:variants} names the variants used in this paper; one more, for interventions with a known delay, is defined in Section~\ref{sec:exp-robust}.
+\paragraph{Budget and feasibility} The number of blocked vertices never exceeds $b$: a plan policy holds at most $b_t$ vertices, a price policy stops when the budget is spent, and line~\ref{alg:act} subtracts what was used. A unit that is reserved for a planned vertex is spent only when that vertex is exposed. Until then the next challenger may spend it anywhere. If several exposed vertices reach the threshold in the same round and the budget does not cover all of them, those with the largest index are blocked. A deferred vertex that is never exposed costs nothing, so budget can be left over at the end. Table~\ref{tab:variants} names the variants used in this paper.
 
 \begin{figure}[!htbp]
 \centering
@@ -228,9 +229,9 @@ where the sum is over the rounds in which a test is made and the expectation of 
 \end{enumerate}
 \end{theorem}
 
-Theorem~\ref{thm:defer-dominates} holds for the rule as implemented. It makes no assumption that accepted replacements are truly better, and it does not claim that DEFER is never worse than its planner: at finite $\theta$ it can be, by at most the second term of \eqref{eq:regret}, which vanishes at rate $1/\sqrt\theta$. Only as $\theta\to\infty$ does it become the statement $\mathbb E[\sigma(\pi_{\mathrm D})]\le\mathbb E[\FF(P_0)]$. The bound is relative to the planner's own set $P_0$, so a better initial plan gives a better guarantee. Part (b) does not use the margin $\kappa$; a larger margin makes wrong replacements rarer but also delays useful ones, and Section~\ref{sec:exp-sens} reports how often wrong replacements occur and what they cost. The guarantee does \emph{not} cover DEFER-L or COMMIT.
+Theorem~\ref{thm:defer-dominates} holds for the rule as implemented. It makes no assumption that accepted replacements are truly better, and it does not claim that DEFER is never worse than its planner: at finite $\theta$ it can be worse in expectation, by at most the second term of \eqref{eq:regret}, which vanishes at rate $1/\sqrt\theta$. Only as $\theta\to\infty$ does it become the statement $\mathbb E[\sigma(\pi_{\mathrm D})]\le\mathbb E[\FF(P_0)]$. The bound is relative to the planner's own set $P_0$, so a better initial plan gives a better guarantee. Part (b) does not use the margin $\kappa$; a larger margin makes wrong replacements rarer but also delays useful ones, and Section~\ref{sec:exp-sens} reports how often wrong replacements occur and what they cost. The guarantee does \emph{not} cover DEFER-L or COMMIT.
 
-\begin{theorem}[The same policy attains an unbounded gap]\label{thm:adaptivity-gap}
+\begin{theorem}[The same algorithm attains an unbounded gap]\label{thm:adaptivity-gap}
 Consider the star of paths with $\Delta\ge2$ gateways, activation probability $p<1/2$, path length $L\ge1$ and budget $1$. The best one-shot solution saves $p(L+1)$ vertices in expectation. The price policy $\Gamma(1,1)$ waits one round and saves $L\bigl(1-(1-p)^\Delta\bigr)$. If $P_0$ is an optimal one-shot solution, the limit inferior of the expected saving of DEFER as $\theta\to\infty$ is at least the larger of the two. Hence, for large $\theta$, the saving of DEFER relative to the best one-shot solution is at least, up to a vanishing term,
 \begin{equation}\label{eq:gap}
 \frac{L}{L+1}\cdot\frac{1-(1-p)^\Delta}{p},

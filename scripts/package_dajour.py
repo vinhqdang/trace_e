@@ -56,7 +56,9 @@ def repo_zip(out, test=True):
         if ".partial" not in b:
             keep += [os.path.relpath(os.path.join(b, f), ROOT) for f in fs]
     for b in ("tables", "figures"):
-        keep += [f"paper/dajour-defer/{b}/{f}" for f in os.listdir(os.path.join(P, b))]
+        src = "".join(open(os.path.join(P, "src", f), encoding="utf8").read() for f in os.listdir(os.path.join(P, "src")) if f.endswith(".tex"))
+        used = lambda f: re.search(r"\{%s/%s(\.pdf)?\}" % (b, re.escape(os.path.splitext(f)[0])), src)  # files of the first version stay out
+        keep += [f"paper/dajour-defer/{b}/{f}" for f in os.listdir(os.path.join(P, b)) if used(f)]
     ren = lambda s: s.replace("trace_e", "deferlib").replace("paper/dajour-defer", "paper").replace('"paper", "dajour-defer"', '"paper"')
     for f in keep:
         t = os.path.join(d, ren(f))
@@ -99,6 +101,8 @@ if __name__ == "__main__":
     shutil.copy(tex(os.path.join(P, "defer_dajour.tex")), os.path.join(SUB, "defer_dajour_with_authors.pdf"))
     shutil.copy(os.path.join(P, "package", "Highlights.docx"), os.path.join(PKG, "5_Highlights.docx"))
     shutil.copy(os.path.join(W, "Replies_to_paste.txt"), os.path.join(PKG, "0_Replies_to_paste.txt"))
+    t = re.search(r"Data and code availability\}\\\\\n(.*?)\n", open(os.path.join(P, "package", "Title_page.tex"), encoding="utf8").read()).group(1)
+    open(os.path.join(PKG, "8_Data_statement_for_Editorial_Manager.txt"), "w", encoding="utf8").write(re.sub(r"\\url\{([^}]*)\}", r"\1", t) + "\n")
     latex_zip(blind, os.path.join(PKG, "6_LaTeX_source_blinded.zip"))
     latex_zip(os.path.join(P, "defer_dajour.tex"), os.path.join(SUB, "defer_dajour_latex.zip"))
     repo_zip(os.path.join(PKG, "7_Supplement_reproduction_archive.zip"), "--no-test" not in sys.argv)
