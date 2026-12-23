@@ -48,7 +48,7 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 
 ## 3. Seeds and configurations
 
-* All configurations are listed in one file, `trace_e/adaptive/suites.py`; defaults are in `DEFAULTS` of
+* The configurations of the suites run by `scripts/run_revision_suite.py` are listed in one file, `trace_e/adaptive/suites.py`; defaults are in `DEFAULTS` of
   `trace_e/adaptive/bench.py`. Every `.npz` result file stores its complete configuration as JSON.
   The settings of the studies stored as `.json` files are written in `scripts/revision_extra.py`.
 * Master seed: 20270222. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
