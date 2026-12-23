@@ -416,7 +416,7 @@ def part_trees():
     rows = []
     for (k, p), z in T.groupby(["kind", "p"], sort=False):
         ex = {q: z[q].sum() / z.bound.sum() - 1 for q in ("sig", "best1", "kR", "nopush", "deferI")}
-        rows.append(f"{lab[k]} & {p:g} & {z.none.mean():.1f} & {z.bound.mean():.2f} & " + " & ".join(f"{z[q].mean():.2f}" for q in ("sig", "best1", "kR", "nopush", "deferI")) + f" & {pct(ex['best1'], 0)} & ${round(100 * ex['deferI'])}$")
+        rows.append(f"{lab[k]} & {p:g} & {z.none.mean():.1f} & {z.bound.mean():.2f} & " + " & ".join(f"{z[q].mean():.2f}" for q in ("sig", "best1", "kR", "nopush", "deferI")) + f" & ${round(100 * ex['best1'])}$ & ${round(100 * ex['deferI'])}$")
         REP.setdefault("trees", {})[f"{k}{p}"] = ex | dict(none=float(z.none.mean()), bound=float(z.bound.mean()))
     S = lambda q: float((T.none - T[q]).sum() / (T.none - T.bound).sum())
     REP["trees_all"] = {q: S(q) for q in ("sig", "best1", "kR", "nopush", "deferI")}
