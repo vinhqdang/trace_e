@@ -173,7 +173,7 @@ We agree and withdrew the conclusions about exact methods, together with the sce
 - Deferred vertices: a planned vertex that is not yet exposed stays in the plan; if it becomes active it is dropped and its unit returns to the budget; if it is never exposed it costs nothing. Lemma 1 shows that this deferral does not change the outcome of a fixed plan.
 - Multiple exposed targets: they are ranked by the price index, and the budget is spent in this order. The number of blocks never exceeds the budget.
 - Shadow price: the minimum marginal saving is no longer used in DEFER. Section 4.5 explains what it measures, the saving lost when a single unit is removed, and why it is the wrong price when several deferred targets call on the same units. The price is now chosen by simulation from a geometric grid.
-- Sensitivity: Section 5.6 compares alternative price rules for the old algorithm (minimum, mean and median marginal saving, and the saving of the next unit) and the rule based on savings from dominator trees. {{R2_12_result}}
+- Sensitivity: Section 5.6 compares alternative price rules for the old algorithm (minimum, mean and median marginal saving, and the saving of the next unit) and the rule based on savings from dominator trees. The estimator makes little difference: averaged over three networks, the four versions of the old algorithm prevent 3.1 to 4.1 points more than the best one-shot plan, and none is significantly different from DEFER.
 
 ## R2.13
 We agree with this reading of the first submission. The revised manuscript states, for each finding, where it holds.
