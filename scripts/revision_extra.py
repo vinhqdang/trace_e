@@ -93,7 +93,7 @@ def startol_cell(a):
     for r in range(reps):
         live = np.random.default_rng([D, L, b, int(1000 * p), r]).random(len(g.indices)) < g.weights
         for k, al in enumerate(TOL):
-            X[k, r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, 8, s[:0], theta, np.uint64(r + 1), alpha=al * g.n)[0]
+            X[k, r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, 8, s[:0], theta, np.uint64(r + 1), k_per_round=0, alpha=al * g.n)[0]
     x = D * p * (L + 1) - X.mean(1)
     return dict(Delta=D, p=p, L=L, b=b, **{f"a{al}": float(v) for al, v in zip(TOL, x)}, **{f"a{al}_se": float(v) for al, v in zip(TOL, X.std(1, ddof=1) / reps ** 0.5)})
 
