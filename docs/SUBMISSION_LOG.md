@@ -133,3 +133,13 @@ Decision on DAJOUR-D-26-00787: major revision, with comments from the Editor-in-
 - Reproduction archive on Zenodo: doi 10.5281/zenodo.25583740, published anonymously; identical to `paper/dajour-defer/submission/zenodo_reproduction_archive.zip`. After acceptance, enter the real authors in the Zenodo record.
 - The folder `paper/dajour-defer/submission/dajour_package/` belongs to the first submission and must not be uploaded.
 - Highlights 2, 4 and 5 differ from the sentences supplied by the editor, because the former versions no longer match the results.
+
+## Paper A: revision submitted to Decision Analytics Journal (2026-12-24)
+
+- Manuscript number: DAJOUR-D-26-00787, first revision. Reported as submitted by Quang-Vinh Dang on 2026-12-24 (Vietnam time); the deadline was 2027-01-11.
+- Title: A Deferred Frontier Blocking Framework for Adaptive Influence Minimization and Network Decision-Making. Abstract 249 words, 6 keywords, 60 references, 45 pages.
+- Files prepared for this submission: `paper/dajour-defer/submission/revision_package/` at commit `9f6a7f0`.
+- Reproduction archive: doi 10.5281/zenodo.25583740 (replaces the supplementary zip, which the submission system unpacked into single files).
+- Corresponding author on the title page: Minh Ngoc Dinh. Quang-Vinh Dang holds the submission account.
+- Status: awaiting the decision.
+- After acceptance: enter the real authors in the Zenodo record and use the version with author names (`paper/dajour-defer/submission/defer_dajour_latex.zip`).
