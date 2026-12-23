@@ -108,4 +108,40 @@ Table~\ref{tab:delay} shows that knowing the delay removes most of the damage. D
 \resizebox{\textwidth}{!}{\input{tables/delay}}
 \end{table}
 
-@@SENSBLOCK@@
+\subsection{Settings and components of the algorithm}\label{sec:exp-sens}
+
+The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting of DEFER at a time.
+
+\paragraph{Sample size and the cost of wrong replacements} Table~\ref{tab:sens-theta} varies $\theta$ from $100$ to $1600$. The gain over BEST-1 is between $4.3$ and $5.2$ pp and significant throughout, so the result does not depend on the choice $\theta=400$. For every accepted replacement we estimated the true difference between the old and the new policy with $4000$ additional samples. The share of accepted replacements that appear inferior falls from $6.5\%$ at $\theta=100$ to $1.9\%$ at $\theta=1600$, and at $\theta=400$ it is $3.6\%$. The total loss from these replacements is at most $0.10$ vertices per run, while BEST-1 leaves a spread of about $74$ vertices. The bound of Theorem~\ref{thm:defer-dominates}, estimated from the held-out standard deviations, is $5.3$ vertices at $\theta=400$. It halves when $\theta$ is multiplied by four, as the theory says, but it is conservative by about two orders of magnitude.
+
+\begin{table}[t]
+\centering
+\caption{Sample size $\theta$ of the selection and of the held-out test. Swaps: accepted replacements per run. Inferior: share of accepted replacements that are worse than the replaced policy on $4000$ check samples. Loss: total estimated loss from these replacements per run, in vertices. Bound: estimate of the second term of \eqref{eq:regret}, in vertices. Last two columns: mean spread. Holm correction over the five tests.}\label{tab:sens-theta}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/sens_theta}
+\end{table}
+
+\paragraph{Test margin and components} Table~\ref{tab:sens-variant} compares variants of the algorithm. Changing the margin $\kappa$, starting without a one-shot plan or adding all other classes of challengers changes the result by at most $1.2$ pp on average, and no variant differs significantly from DEFER. The three networks also show what the price policies contribute. On p2p-Gnutella08 they raise the prevented spread from $71.3\%$ (DEFER-P, which only defers and re-plans) to $82.5\%$, on the power grid they make little difference, and on LastFM-Asia they lower it from $86.9\%$ to $82.6\%$. The mean advantage of $2.5$ pp over DEFER-P is not significant here. In the main benchmark, with ten networks, it is significant only for heterogeneous probabilities (Table~\ref{tab:main-pooled}). Deferral with re-planning and price policies thus both contribute, and which matters more depends on the network. The estimator of the shadow price in the old rule DEFER-L has little influence (Table~\ref{tab:shadow} in Appendix~\ref{ec:tables}).
+
+\begin{table}[t]
+\centering
+\caption{Variants of DEFER (Table~\ref{tab:variants}): spread prevented (in percent) and paired differences with $95\%$ intervals. Holm correction over the $15$ tests.}\label{tab:sens-variant}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/sens_variant}}
+\end{table}
+
+\paragraph{Number and choice of seeds} Table~\ref{tab:sens-seeds} replaces the ten random seeds by $50$ random seeds and by one or ten seeds from the $5\%$ of vertices with the highest degree. DEFER is significantly better than SIG in all four cases. The gain over BEST-1 shrinks from $5.1$ to $1.5$ pp for $50$ seeds and is not significant for high-degree seeds. A likely reason is that these cases leave less to decide later. With $50$ seeds or ten high-degree seeds the budget is small relative to the cascade and is spent early in any case, and with a single high-degree seed the one-shot plan already prevents $89\%$ of the spread.
+
+\begin{table}[t]
+\centering
+\caption{Number and choice of seeds: mean spread without blocking, spread prevented and paired differences with $95\%$ intervals. High-degree seeds are drawn from the $5\%$ of vertices with the highest degree. Holm correction over the eight tests.}\label{tab:sens-seeds}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/sens_seeds}
+\end{table}
+
+@@ILP@@
+
+@@COST@@

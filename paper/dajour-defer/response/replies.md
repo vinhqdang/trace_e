@@ -117,7 +117,7 @@ We derived the two bounds that the reviewer asks for (Theorem 2, proof in Append
 - Probability of accepting an inferior replacement: at most sd²/(sd² + θδ²) for a replacement that is worse by δ, where sd is the standard deviation of a single held-out difference and θ the number of held-out samples.
 - Expected regret: at most sd_t/(2√θ) in a round and at most (1/(2√θ)) E[Σ sd_t] over the run, relative to the initial one-shot plan.
 
-The bounds hold for the rule as implemented, for any sample size, and the text distinguishes them from the idealized limit θ → ∞. The held-out samples are drawn independently of the samples that select the challenger, so there is no residual selection bias in the test. Section 5.6 compares the bound with the observed frequency and cost of wrong replacements. {{R2_2_result}}
+The bounds hold for the rule as implemented, for any sample size, and the text distinguishes them from the idealized limit θ → ∞. The held-out samples are drawn independently of the samples that select the challenger, so there is no residual selection bias in the test. Section 5.6 compares the bound with the observed frequency and cost of wrong replacements. At the default sample size, 3.6% of the accepted replacements appear inferior on 4,000 independent check samples, and they cost less than 0.1 vertices per run. The bound, 5.3 vertices, holds but is conservative.
 
 ## R2.3
 We developed the global, budget-aware formulation that the reviewer proposes, and it replaces the push-down rule in DEFER.
@@ -152,7 +152,7 @@ We also strengthened the one-shot side. The comparison includes source-integrate
 ## R2.7
 The old synthetic experiments were discarded. In the new design probabilities are not chosen by hand: they follow from fixed values of the reproduction number R0 (0.8, 1.2 and 1.5 for the empirical networks; 0.9, 1.2, 1.5 and 2.0 for the synthetic ones). The networks, budgets, replications and the primary analysis were fixed before the reported runs, and pilot runs used different random seeds. Section 5.1 describes this procedure, including the pilots, a stopped first run and the five analyses that were added later.
 
-Sensitivity is reported for the edge probability and the budget (Sections 5.3 and 5.4), density and topology (Section 5.4), the number and the selection of the seeds, and all parameters of the algorithm (Section 5.6). {{R2_7_result}}
+Sensitivity is reported for the edge probability and the budget (Sections 5.3 and 5.4), density and topology (Section 5.4), the number and the selection of the seeds, and all parameters of the algorithm (Section 5.6). The gain over the best one-shot plan is stable for held-out samples between 100 and 1,600 (4.3 to 5.2 percentage points) and for all tested margins. It is smaller for 50 seeds (1.5 points) and not significant for high-degree seeds.
 
 ## R2.8
 The main benchmark now has ten empirical networks (Table 5): a road network, a power grid, two collaboration networks, three online social networks, an e-mail network, a peer-to-peer network and the Internet at the level of autonomous systems. Degree heterogeneity, clustering and modularity are reported for each of them and cover a wide range. {{R2_8_epin}} The application claims were narrowed (see our reply to comment 14).

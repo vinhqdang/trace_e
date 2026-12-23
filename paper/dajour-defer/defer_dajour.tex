@@ -516,7 +516,7 @@ The experiments answer six questions. How close is DEFER to the best possible ad
 
 \paragraph{Replication and statistics} An instance is a seed set together with the plans computed for it. Each cell (network and probability model) of the main benchmark has $60$ independent seed sets of ten uniformly drawn vertices, and each seed set has two independent cascades, on which all policies are run. Cascades that share a seed set are not independent replications, so the \emph{seed set is the unit of analysis}: spreads are first averaged over the cascades of a seed set. We report the mean paired difference in spread as a percentage of the mean spread without blocking (percentage points, pp) with a $95\%$ bootstrap interval that resamples seed sets, the standardized paired effect $d_z$ (mean difference divided by its standard deviation), and a two-sided sign-flip permutation test of the studentized mean with $50{,}000$ permutations. For results pooled over networks and budgets, the three budgets of a seed set are first averaged, so that a seed set again contributes one number, and resampling is done within networks. Within each family of comparisons $p$-values are adjusted by Holm's method, which controls the probability of any false positive. In the main benchmark the $15$ primary tests form one family, the $25$ secondary pooled tests a second one, and the $150$ single settings of each pair of methods a family each; the captions define the families of the other experiments. We also count discoveries at a false discovery rate of $5\%$ (Benjamini--Hochberg). ``Significant'' always refers to the Holm-adjusted value at the $5\%$ level.
 
-\paragraph{Status of the analyses} The algorithm, its settings, the networks, probability models, budgets, numbers of replications and the primary analysis were fixed before the runs reported here, after pilot studies on some of these networks with different random seeds. Pilot data are not used in any result. The first start of the final runs was stopped after one network and probability model, because the price equation was not solved accurately for large prices. We corrected the solver, deleted that result and restarted all runs with new random seeds. Four analyses were added after the main runs had been seen: the original scaling of the $\alpha$-T rule, BEST-1 with more samples, the comparison of shadow-price estimators, and the pooled analysis without the Internet topology. The pilots include a complete run of an earlier version of the algorithm, now called DEFER-L (Table~\ref{tab:variants}), whose gains over the strongest one-shot plans were small and which the price policies replaced. The primary analysis compares DEFER with SIG, with BEST-1 and with the better of the $k$-R and $\alpha$-T policies on the empirical networks, pooled over networks and budgets within each of the five probability models. Comparisons in single cells are secondary, and the analysis of structure in Section~\ref{sec:exp-regime} is exploratory.
+\paragraph{Status of the analyses} The algorithm, its settings, the networks, probability models, budgets, numbers of replications and the primary analysis were fixed before the runs reported here, after pilot studies on some of these networks with different random seeds. Pilot data are not used in any result. The first start of the final runs was stopped after one network and probability model, because the price equation was not solved accurately for large prices. We corrected the solver, deleted that result and restarted all runs with new random seeds. Five analyses were added after results had been seen: the original scaling of the $\alpha$-T rule, BEST-1 with more samples, the comparison of shadow-price estimators, planning with a known delay, and the pooled analysis without the Internet topology. The pilots include a complete run of an earlier version of the algorithm, now called DEFER-L (Table~\ref{tab:variants}), whose gains over the strongest one-shot plans were small and which the price policies replaced. The primary analysis compares DEFER with SIG, with BEST-1 and with the better of the $k$-R and $\alpha$-T policies on the empirical networks, pooled over networks and budgets within each of the five probability models. Comparisons in single cells are secondary, and the analysis of structure in Section~\ref{sec:exp-regime} is exploratory.
 
 \subsection{Instances with a known optimum or a lower bound}\label{sec:exp-sop}
 
@@ -572,11 +572,99 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 
 \paragraph{Sensitivity to one network} On the Internet topology a constant probability with the prescribed $R_0$ is so small that fewer than two vertices are reached without blocking, and percentages of such a spread are noisy. Without this network the primary conclusions are the same (Table~\ref{tab:main-noas}): the gain over SIG is $4.0$, $6.8$ and $10.9$ pp and the gain over BEST-1 $1.5$, $2.2$ and $3.0$ pp in the supercritical models.
 
-@@EQUAL@@
+\paragraph{Equal sampling effort} One could suspect that DEFER is better only because it draws more samples in total than a one-shot plan. Table~\ref{tab:equal} gives AG and GR as many samples as the most demanding DEFER run on the same instance, on average about $14{,}700$ instead of $1000$ at $R_0=1.5$. The larger sample does not improve AG measurably ($0.4$ and $0.3$ pp, intervals containing zero), and the advantage of DEFER is unchanged: $12.9$ pp over AG-E and $6.1$ pp over GR-E at $R_0=1.5$. The limit of a one-shot plan here is that it is made before the cascade is seen, not that it is estimated badly. @@EFFORT@@
 
-@@RIVALS@@
+\begin{table}[t]
+\centering
+\caption{Equal sampling effort: DEFER compared with AG and GR and with their versions AG-E and GR-E that use as many samples as DEFER; $b=20$, five networks (power-grid, euroroad, ca-GrQc, LastFM-Asia, p2p-Gnutella08), constant probabilities. Entries in percentage points with $95\%$ intervals; Holm correction over seven tests for each $R_0$. The last column shows what the additional samples are worth to AG.}\label{tab:equal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/equal}}
+\end{table}
 
-@@REST@@
+\paragraph{Parameters of the adaptive competitors} The policies of \citet{shi2019} have a parameter, the installment or the tolerance. Table~\ref{tab:rivals} varies both at $R_0=1.5$ and $b=20$. DEFER is better than every version in the pooled comparison, by $10.6$ pp or more. On single networks a well-chosen installment can be better: on LastFM-Asia the $k$-R policy with $b/2$ or $b/3$ per round and the $\alpha$-T policy with $\alpha\le0.2$ prevent more than DEFER, by up to $4.3$ pp, and on ca-GrQc three versions do, by up to $0.8$ pp. No single parameter value is good on all networks. On euroroad every version prevents about half of the spread, and DEFER $98\%$.
+
+\begin{table}[t]
+\centering
+\caption{Spread prevented (in percent) by the adaptive policies of \citet{shi2019} with different parameters, by BEST-1 and by DEFER; constant probabilities, $R_0=1.5$, $b=20$. Last column: pooled difference with $95\%$ interval, Holm correction over ten tests.}\label{tab:rivals}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/rivals}}
+\end{table}
+
+@@TOL@@
+
+@@REGIME@@
+
+\subsection{Violated model assumptions}\label{sec:exp-robust}
+
+The controller plans with the independent cascade model, exact probabilities, complete observation and immediate blocks. In this section the true process deviates from these assumptions and, except in the last experiment, the controller is not told. Table~\ref{tab:robustness} covers three networks (power-grid, LastFM-Asia, p2p-Gnutella08) with $R_0=1.5$ and $b=20$. With only three networks the intervals are wider than in the main benchmark, and after correction over all $75$ tests of the table even the gain of $5.1$ pp over BEST-1 in the reference row is not significant.
+
+\begin{table}[t]
+\centering
+\caption{Violated assumptions: spread prevented (in percent) and paired differences with $95\%$ intervals; three networks, constant probabilities unless stated otherwise, $R_0=1.5$, $b=20$. Look-ahead: DEFER-P that also orders planned vertices one additional hop ahead (two hops for a delay of two rounds). Holm correction over the $75$ tests of this experiment, including those of DEFER-P and the look-ahead against BEST-1.}\label{tab:robustness}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{\input{tables/robustness}}
+\end{table}
+
+\paragraph{Wrong probabilities and correlation} DEFER keeps its advantage when the probabilities are systematically wrong. If the controller assumes twice the true values, every method prevents less, but DEFER loses least and is $22.0$ pp better than SIG and $12.8$ pp better than BEST-1. If it knows only the mean of heterogeneous probabilities, the gains are $10.0$ and $6.9$ pp. With independent lognormal errors on every edge and with correlated transmission across all edges the differences are small and not significant. In no case with wrong probabilities or correlated transmission is DEFER significantly worse than a competitor.
+
+\paragraph{Incomplete observation} When each activation is detected with probability $0.8$ per round, DEFER is about as good as BEST-1. At $0.5$ it prevents $2.2$ pp less, a difference that is not significant. An adaptive policy cannot react to activations that it does not see, and the advantage of adapting disappears.
+
+\paragraph{Structural failures} Vertices or edges fail before the cascade starts and the controller plans on the intact network \citep[cf.][]{tang2026robust,wang2026cost}. With random failures of $5\%$ or $20\%$ of the vertices or $20\%$ of the edges DEFER remains better than SIG by $6.8$--$11.7$ pp. The gain over BEST-1 is $3.0$--$5.7$ pp and significant for $20\%$ failed vertices. If the $5\%$ of vertices with the highest degree fail, much of the planned blocking is directed at vertices that no longer matter. All methods then prevent little more than a third of the spread, and DEFER and BEST-1 do not differ significantly.
+
+\paragraph{Delayed interventions} Delay is the assumption that matters most. If blocks become effective one or two rounds later than the controller believes, DEFER prevents only $25.9\%$ and $22.2\%$ of the spread. It is then significantly worse than SIG and $k$-R, by $14$--$22$ pp. The reason is the rule itself: a vertex is blocked when the cascade is next to it, and a late block then misses. BEST-1 suffers almost as much, because AG and GR block mostly neighbors of the seeds; the plans of SIG lie farther out.
+
+\paragraph{Known delay} In practice the delay is often known, for example when a quarantine order takes a day to enforce. A block ordered now then protects a vertex only if the cascade does not reach it within $\ell$ rounds. On a live-edge sample all vertices reached within $\ell$ rounds can therefore be merged into the source, and AG on the merged samples optimizes the delayed objective. We use this plan as an additional one-shot candidate, choose the starting plan by simulating the delay, order a planned vertex once it is within $\ell+1$ hops of the frontier (free by Lemma~\ref{lem:defer-free}), and re-plan with a held-out test under the delayed dynamics. The argument of Theorem~\ref{thm:defer-dominates} applies unchanged, because the test samples follow the process that is actually controlled. Price policies are not used in this version.
+
+Table~\ref{tab:delay} shows that knowing the delay removes most of the damage. DEFER now prevents $65.2\%$ and $57.1\%$ of the spread, $18$--$19$ pp more than SIG and $17$--$21$ pp more than $k$-R, neither of which is told the delay. Most of this gain comes from planning with the delay and not from adapting: the best one-shot plan with the same knowledge is only $1.6$ and $1.9$ pp behind, a significant difference that arises mainly on the power grid ($4.5$ and $5.6$ pp).
+
+\begin{table}[t]
+\centering
+\caption{Delayed interventions with and without knowledge of the delay (in rounds): spread prevented and paired differences with $95\%$ intervals; same networks, seed sets and cascades as in Table~\ref{tab:robustness}. One-shot, known: the best of AG, GR, SIG and the delay-aware AG plan under the delayed dynamics. Holm correction over eight tests.}\label{tab:delay}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/delay}}
+\end{table}
+
+\subsection{Settings and components of the algorithm}\label{sec:exp-sens}
+
+The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting of DEFER at a time.
+
+\paragraph{Sample size and the cost of wrong replacements} Table~\ref{tab:sens-theta} varies $\theta$ from $100$ to $1600$. The gain over BEST-1 is between $4.3$ and $5.2$ pp and significant throughout, so the result does not depend on the choice $\theta=400$. For every accepted replacement we estimated the true difference between the old and the new policy with $4000$ additional samples. The share of accepted replacements that appear inferior falls from $6.5\%$ at $\theta=100$ to $1.9\%$ at $\theta=1600$, and at $\theta=400$ it is $3.6\%$. The total loss from these replacements is at most $0.10$ vertices per run, while BEST-1 leaves a spread of about $74$ vertices. The bound of Theorem~\ref{thm:defer-dominates}, estimated from the held-out standard deviations, is $5.3$ vertices at $\theta=400$. It halves when $\theta$ is multiplied by four, as the theory says, but it is conservative by about two orders of magnitude.
+
+\begin{table}[t]
+\centering
+\caption{Sample size $\theta$ of the selection and of the held-out test. Swaps: accepted replacements per run. Inferior: share of accepted replacements that are worse than the replaced policy on $4000$ check samples. Loss: total estimated loss from these replacements per run, in vertices. Bound: estimate of the second term of \eqref{eq:regret}, in vertices. Last two columns: mean spread. Holm correction over the five tests.}\label{tab:sens-theta}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/sens_theta}
+\end{table}
+
+\paragraph{Test margin and components} Table~\ref{tab:sens-variant} compares variants of the algorithm. Changing the margin $\kappa$, starting without a one-shot plan or adding all other classes of challengers changes the result by at most $1.2$ pp on average, and no variant differs significantly from DEFER. The three networks also show what the price policies contribute. On p2p-Gnutella08 they raise the prevented spread from $71.3\%$ (DEFER-P, which only defers and re-plans) to $82.5\%$, on the power grid they make little difference, and on LastFM-Asia they lower it from $86.9\%$ to $82.6\%$. The mean advantage of $2.5$ pp over DEFER-P is not significant here. In the main benchmark, with ten networks, it is significant only for heterogeneous probabilities (Table~\ref{tab:main-pooled}). Deferral with re-planning and price policies thus both contribute, and which matters more depends on the network. The estimator of the shadow price in the old rule DEFER-L has little influence (Table~\ref{tab:shadow} in Appendix~\ref{ec:tables}).
+
+\begin{table}[t]
+\centering
+\caption{Variants of DEFER (Table~\ref{tab:variants}): spread prevented (in percent) and paired differences with $95\%$ intervals. Holm correction over the $15$ tests.}\label{tab:sens-variant}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\input{tables/sens_variant}}
+\end{table}
+
+\paragraph{Number and choice of seeds} Table~\ref{tab:sens-seeds} replaces the ten random seeds by $50$ random seeds and by one or ten seeds from the $5\%$ of vertices with the highest degree. DEFER is significantly better than SIG in all four cases. The gain over BEST-1 shrinks from $5.1$ to $1.5$ pp for $50$ seeds and is not significant for high-degree seeds. A likely reason is that these cases leave less to decide later. With $50$ seeds or ten high-degree seeds the budget is small relative to the cascade and is spent early in any case, and with a single high-degree seed the one-shot plan already prevents $89\%$ of the spread.
+
+\begin{table}[t]
+\centering
+\caption{Number and choice of seeds: mean spread without blocking, spread prevented and paired differences with $95\%$ intervals. High-degree seeds are drawn from the $5\%$ of vertices with the highest degree. Holm correction over the eight tests.}\label{tab:sens-seeds}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\input{tables/sens_seeds}
+\end{table}
+
+@@ILP@@
+
+@@COST@@
 
 \section{Discussion}\label{sec:discussion}
 
@@ -739,6 +827,13 @@ One sweep over \eqref{eq:fixedpoint} visits every arc once if the sums $H_v$ are
 \caption{Share of the spread without blocking (column ``none'', in vertices) that each method prevents, in percent, for budget $b=50$. Bold: largest value in the row after rounding. The columns $k$-R and $\alpha$-T use $b/3$ blocks per round and $\alpha=0.1$.}\label{tab:levels-50}
 \footnotesize
 \resizebox{\textwidth}{!}{\input{tables/main_levels_50}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Estimators of the shadow price in the local rule DEFER-L: spread prevented (in percent) and paired differences with $95\%$ intervals; $R_0=1.5$, $b=20$. The first row is the rule of Section~\ref{sec:pushdown}. Holm correction over the eight tests; none is significant.}\label{tab:shadow}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/shadow}}
 \end{table}
 
 @@MOREB@@
