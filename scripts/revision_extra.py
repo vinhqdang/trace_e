@@ -6,6 +6,7 @@
     python scripts/revision_extra.py sigsize   # source-integrated sampling with up to 262,144 targets
     python scripts/revision_extra.py scaling   # time and memory (run on an otherwise idle machine)
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -29,6 +30,25 @@ def save(name, rows):
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name + ".json"), "w") as f:
         json.dump(rows, f, indent=1)
+
+
+def _cell(a):
+    """One cell, kept on disk so that an interrupted study resumes where it stopped."""
+    fn, c = a
+    f = os.path.join(OUT, ".partial", "extra", fn.__name__ + "_" + hashlib.md5(json.dumps(c).encode()).hexdigest()[:12] + ".json")
+    if not os.path.exists(f):
+        r = fn(c)
+        with open(f + ".tmp", "w") as h:
+            json.dump(r, h)
+        os.replace(f + ".tmp", f)
+    with open(f) as h:
+        return json.load(h)
+
+
+def run_cells(name, fn, cells):
+    os.makedirs(os.path.join(OUT, ".partial", "extra"), exist_ok=True)
+    with Pool(int(os.environ.get("JOBS", 4))) as po:
+        save(name, po.map(_cell, [(fn, c) for c in cells], chunksize=1))
 
 
 def emin(n, p, b):
@@ -58,8 +78,7 @@ def star_cell(a):
 
 def star():
     cells = [(D, p, L, b, 1000, 200) for D in (2, 4, 8, 16) for p in (0.05, 0.1, 0.2, 0.4) for L in (1, 5, 30) for b in (1, 2, 4, 8) if b <= D]
-    with Pool(int(os.environ.get("JOBS", 4))) as po:
-        save("star", po.map(star_cell, cells, chunksize=1))
+    run_cells("star", star_cell, cells)
 
 
 TOL = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]
@@ -81,8 +100,7 @@ def startol_cell(a):
 
 def startol():
     cells = [(D, p, L, b, 1000, 800) for D in (2, 4, 8, 16) for p in (0.05, 0.1, 0.2, 0.4) for L in (1, 5, 30) for b in (1, 2, 4, 8) if b <= D]
-    with Pool(int(os.environ.get("JOBS", 4))) as po:
-        save("startol", po.map(startol_cell, cells, chunksize=1))
+    run_cells("startol", startol_cell, cells)
 
 
 def benders_cell(a):
@@ -120,8 +138,7 @@ def benders_cell(a):
 def benders():
     nets = [("karate", 2), ("dolphin", 3), ("iceland", 3), ("highschool2013", 3), ("euroroad", 5), ("cagrqc", 5), ("powergrid", 5)]
     cells = [(n, r, ns, b, i, 100, 40, 60.0) for n, ns in nets for r in (0.8, 1.2) for b in (3, 6, 10) for i in range(20)]
-    with Pool(int(os.environ.get("JOBS", 4))) as po:
-        save("benders", po.map(benders_cell, cells, chunksize=1))
+    run_cells("benders", benders_cell, cells)
 
 
 def tree_graph(kind, n, seed):
@@ -180,8 +197,7 @@ def tree_cell(a):
 
 def trees():
     cells = [(k, p, b, i, 40) for k in ("recursive", "preferential", "powergrid", "euroroad") for p in (0.5, 0.7, 0.9) for b in (1, 3, 5) for i in range(50)]
-    with Pool(int(os.environ.get("JOBS", 4))) as po:
-        save("trees", po.map(tree_cell, cells, chunksize=1))
+    run_cells("trees", tree_cell, cells)
 
 
 SIZES = (4096, 16384, 65536, 262144)
@@ -206,8 +222,7 @@ def sigsize_cell(a):
 
 def sigsize():
     cells = [(n, i, 1.5, 20) for n in ("powergrid", "euroroad", "cagrqc", "lastfmasia", "gnutella08") for i in range(60)]
-    with Pool(int(os.environ.get("JOBS", 4))) as po:
-        save("sigsize", po.map(sigsize_cell, cells, chunksize=1))
+    run_cells("sigsize", sigsize_cell, cells)
 
 
 def scale_one(a):
