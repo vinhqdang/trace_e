@@ -119,7 +119,7 @@ We are grateful to the reviewer for this careful observation. It is correct for 
 Please see Section 4 and Table 4 for the revised algorithm and its guarantees.
 
 ## R1.3
-We thank the reviewer for this helpful suggestion. We have followed it and went one step further.
+We thank the reviewer for this helpful suggestion. We have followed it and gone one step further.
 
 - Equal budget: we added AG-E and GR-E, the AG and GR plans computed from as many samples as the most demanding DEFER run on the same instance (up to 40,000). On five networks with R0 = 1.5 and b = 20 these one-shot plans use about 20,500 samples instead of 1,000 and do not improve measurably. DEFER still prevents 13.1 percentage points more than AG-E and 5.8 points more than GR-E, and 6.2 points more than BEST-1 with 20,000 samples.
 - Larger base sample: we now let AG and GR plan with 1,000 samples in Sections 5.3 to 5.6, apart from the comparisons with still larger samples. In Section 5.7 all methods share a smaller sample so that the exact method can be solved.
@@ -178,7 +178,7 @@ Please see Sections 4.1, 4.2 and 4.5 for the formulation and the analysis, and S
 ## R2.4
 We thank the reviewer for this comment. We agree that a single constructed family says little about practical networks, and we have extended both the theory and the experiments.
 
-- Theory: in the new Proposition 1 we relate the gain to activation probability, fan-out, the size of the region behind a gateway and the budget, and covers unequal probabilities. Waiting cannot help if the budget covers all exposed gateways, or if an exposed gateway needs at least one unit of budget on average after waiting.
+- Theory: in the new Proposition 1 we relate the gain to activation probability, fan-out, the size of the region behind a gateway and the budget, and we also cover unequal probabilities. Waiting cannot help if the budget covers all exposed gateways, or if an exposed gateway needs at least one unit of budget on average after waiting.
 - General topologies: parts (a) and (b) of Theorem 1 hold on every graph, and parts (c) and (d) on every forest with at most one seed per tree and arbitrary edge probabilities, so the results are not limited to stars.
 - Heterogeneous probabilities: we added a heterogeneous model, in which most edges are much weaker or much stronger than the mean, as one of the five probability models of the main benchmark.
 - Experiments: in Section 5.2 we vary the number of gateways, the activation probability, the path length and the budget on stars and report how the gain changes with each of them (the fan-out behind a gateway is one there and is treated only in Proposition 1). We also test four kinds of trees, and in Section 5.4 we examine six network families. Proposition 1 suggests that sparse networks without hubs gain more; our data do not confirm this, and we say so in the manuscript. Gains over the best one-shot plan are small on synthetic networks (0.9 percentage points on average, significant in 5 of 144 settings, never significantly negative); on average they are largest on scale-free networks (1.8 points), followed by Erdős-Rényi graphs (1.4), and five structural predictors together explain only 15% of the variance. We therefore withdrew the claim that structure tells in advance where adapting pays.
