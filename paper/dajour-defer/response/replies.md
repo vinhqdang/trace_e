@@ -27,7 +27,7 @@ The statistical analysis was redone from the beginning, on new and larger experi
 - Primary and exploratory analyses: the primary analysis (DEFER against three reference methods, pooled over networks and budgets within five probability models, 15 tests) was fixed before the runs. Comparisons in single cells are labelled secondary, and the analysis of network structure in Section 5.4 is labelled exploratory. Pilot runs used other random seeds and do not enter any result.
 - Disclosure: Section 5.1 lists the five analyses that were added after results had been seen. It also reports that a first start of the final runs was stopped after one cell, because the price equation was not solved accurately enough for large prices; the solver was corrected, that result was deleted and all runs were restarted with new seeds.
 
-{{E3_result}} All claims in the abstract, introduction, results, discussion and conclusion were rewritten to match these analyses.
+Result: 11 of the 15 primary tests are significant after correction, all in favor of DEFER. In the three supercritical models it prevents 3.6 to 11.6 percentage points more of the spread than source-integrated sampling and 1.4 to 2.7 points more than the best one-shot plan. In the weighted cascade model no primary test is significant. In 150 single settings DEFER is never significantly worse. All claims in the abstract, introduction, results, discussion and conclusion were rewritten to match these analyses.
 
 ## A1
 Section 2.2 and the new Table 2 compare DEFER with Shi et al. (2019) in problem formulation, diffusion model, information, decision policy, theoretical guarantee and complexity. We no longer present adaptivity itself as new. What is new is the decision rule and its guarantee. In the policies of Shi et al. the amount spent per round is set in advance and nodes are ranked by their marginal gain if blocked now. DEFER prices a unit of budget, propagates this price through the network by a fixed-point equation, and thereby decides when a block is worth making (Section 4.1, Theorem 1). Their guarantee compares with the best policy of the same installment form under the linear threshold model; ours compares with an arbitrary one-shot plan under the independent cascade model.
@@ -51,7 +51,7 @@ Structural failures of vertices and edges, random and targeted at hubs, are stud
 
 ## A5
 - Existing adaptive methods: both policies of Shi et al. (2019) are in all benchmarks, and Section 5.3 also varies their parameters.
-- Sampling budgets: all methods share one sampling engine, and all adaptive methods draw 800 samples per round. In addition, two one-shot baselines (AG-E and GR-E) receive as many samples as the most demanding DEFER run on the same instance, and BEST-1 is also computed with 20,000 samples and 65,536 sampled targets. {{A5_result}}
+- Sampling budgets: all methods share one sampling engine, and all adaptive methods draw 800 samples per round. In addition, two one-shot baselines (AG-E and GR-E) receive as many samples as the most demanding DEFER run on the same instance, and BEST-1 is also computed with 20,000 samples and 65,536 sampled targets. At R0 = 1.5 these one-shot plans use about 14,700 samples instead of 1,000 and do not improve measurably. DEFER still prevents 12.9 percentage points more than AG-E and 6.1 points more than GR-E, and 6.2 points more than BEST-1 with 20,000 samples.
 - Strongest one-shot plan: DEFER is compared with the best of three one-shot plans, which is also the plan it starts from. This comparison isolates the value of adapting.
 - Computation and stopping: all methods run on the same machine with one thread per run and stop when the cascade dies out or the budget is spent.
 
@@ -85,10 +85,10 @@ The reviewer's observation is correct for the first submission, and it led us to
 ## R1.3
 We followed this suggestion and went one step further.
 
-- Equal budget: AG-E and GR-E are the AG and GR plans computed from as many samples as the most demanding DEFER run on the same instance (up to 40,000). {{A5_result}}
+- Equal budget: AG-E and GR-E are the AG and GR plans computed from as many samples as the most demanding DEFER run on the same instance (up to 40,000). At R0 = 1.5 these one-shot plans use about 14,700 samples instead of 1,000 and do not improve measurably. DEFER still prevents 12.9 percentage points more than AG-E and 6.1 points more than GR-E, and 6.2 points more than BEST-1 with 20,000 samples.
 - Larger base sample: AG and GR now plan with 1,000 samples in all experiments.
 - Stronger reference: the main reference is no longer AG but the best of three one-shot plans (AG, GreedyReplace and the most recent method, source-integrated sampling), chosen on fresh samples. DEFER starts from exactly this plan, so the difference is due to adapting.
-- Proximity: {{R1_prox}}
+- Proximity: this simple baseline remains in the main benchmark. DEFER prevents 2.9 to 23.3 percentage points more of the spread, significantly in all five probability models.
 
 ## R1.4
 The reviewer is right, and the old criteria were removed.
@@ -125,7 +125,7 @@ We developed the global, budget-aware formulation that the reviewer proposes, an
 - Formulation: relaxing the budget with one price λ per block leads to a fixed-point equation for the capped cost of every arc, and to an index that ranks all exposed vertices on one scale (Section 4.1).
 - Theory: Theorem 1 gives a cost bound for this policy on every graph, and, on forests with at most one seed per tree, optimality for the priced problem and a lower bound on the spread of any adaptive policy with the same budget.
 - Contention: the price is chosen by simulating the remaining process with the budget that is actually left, so several deferred targets that call on the same units are part of the comparison.
-- When push-down helps or hurts: Section 4.5 analyses the old rule (Lemma 2, Remark 1), and Section 5.2 compares it with the exact optimum on {{N_star}} star instances with budget contention. {{A3_result}}
+- When push-down helps or hurts: Section 4.5 analyses the old rule (Lemma 2, Remark 1), and Section 5.2 compares it with the exact optimum on 156 star instances with budget contention. {{A3_result}}
 
 ## R2.4
 - Theory: Proposition 1 relates the gain to activation probability, fan-out, the size of the region behind a gateway and the budget, and covers unequal probabilities. Waiting cannot help if the budget covers all exposed gateways, or if an exposed gateway needs at least one unit of budget on average after waiting.
@@ -138,7 +138,7 @@ The text states that the unbounded gap is a worst-case result about a constructe
 ## R2.5
 Both adaptive policies of Shi et al. (2019) are now implemented and compared on all networks, and their parameters are varied. The α-T rule is included in two versions, one of which uses the original scaling of the tolerance. {{A1_result}}
 
-We also strengthened the one-shot side. The comparison includes source-integrated sampling (2026), the most recent method we know of. It optimizes the same lower bound as the Sandwich family but computes the contribution of the first step in closed form, and we use it in place of the Sandwich method of the first submission. DEFER is compared with this method and with the best of all one-shot plans. We implemented the method from its published description, with a fixed sample size instead of the adaptive stopping rule, and say so in Sections 5.1 and 6.2. {{E3_result}}
+We also strengthened the one-shot side. The comparison includes source-integrated sampling (2026), the most recent method we know of. It optimizes the same lower bound as the Sandwich family but computes the contribution of the first step in closed form, and we use it in place of the Sandwich method of the first submission. DEFER is compared with this method and with the best of all one-shot plans. We implemented the method from its published description, with a fixed sample size instead of the adaptive stopping rule, and say so in Sections 5.1 and 6.2. Result: 11 of the 15 primary tests are significant after correction, all in favor of DEFER. In the three supercritical models it prevents 3.6 to 11.6 percentage points more of the spread than source-integrated sampling and 1.4 to 2.7 points more than the best one-shot plan. In the weighted cascade model no primary test is significant. In 150 single settings DEFER is never significantly worse.
 
 ## R2.6
 - Tests: the rule of two standard errors was replaced by a paired sign-flip permutation test with 50,000 permutations.
@@ -147,7 +147,7 @@ We also strengthened the one-shot side. The comparison includes source-integrate
 - Replication: each cell of the main benchmark has 60 independent seed sets with two cascades each, and the primary analysis pools ten networks, that is, 600 seed sets per comparison. The seed set is the unit of analysis, because cascades that share a seed set are not independent.
 - Wording: "significant" refers to Holm-adjusted results only.
 
-{{E3_result}}
+Result: 11 of the 15 primary tests are significant after correction, all in favor of DEFER. In the three supercritical models it prevents 3.6 to 11.6 percentage points more of the spread than source-integrated sampling and 1.4 to 2.7 points more than the best one-shot plan. In the weighted cascade model no primary test is significant. In 150 single settings DEFER is never significantly worse.
 
 ## R2.7
 The old synthetic experiments were discarded. In the new design probabilities are not chosen by hand: they follow from fixed values of the reproduction number R0 (0.8, 1.2 and 1.5 for the empirical networks; 0.9, 1.2, 1.5 and 2.0 for the synthetic ones). The networks, budgets, replications and the primary analysis were fixed before the reported runs, and pilot runs used different random seeds. Section 5.1 describes this procedure, including the pilots, a stopped first run and the five analyses that were added later.
@@ -179,7 +179,7 @@ We agree and withdrew the conclusions about exact methods, together with the sce
 We agree with this reading of the first submission. The revised manuscript states, for each finding, where it holds.
 
 - Attribution: Section 5.6 separates the contributions of deferral, re-planning and price policies.
-- Empirical networks: {{E3_result}}
+- Empirical networks: Result: 11 of the 15 primary tests are significant after correction, all in favor of DEFER. In the three supercritical models it prevents 3.6 to 11.6 percentage points more of the spread than source-integrated sampling and 1.4 to 2.7 points more than the best one-shot plan. In the weighted cascade model no primary test is significant. In 150 single settings DEFER is never significantly worse.
 - Conditions: {{A4_result}}
 - Wording: the unbounded gap is presented as a worst-case statement about a constructed family, and neither the abstract nor the conclusion uses it as evidence of general superiority.
 
