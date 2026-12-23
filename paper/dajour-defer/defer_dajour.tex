@@ -54,7 +54,7 @@
             country={Vietnam}}
 
 \begin{abstract}
-@@ABS@@
+Influence minimization blocks vertices of a network so that a cascade reaches as few others as possible. Recent methods spend the whole budget before observing the cascade. We propose DEFER, an adaptive algorithm that prices each unit of budget. A fixed-point equation caps the damage expected behind a vertex by the cost of stopping it later, and a vertex is blocked when its index exceeds the price. DEFER starts from the best of three one-shot plans, defers its blocks until the cascade is adjacent, and switches to a price policy only after a test on fresh samples. We prove that the price policy is optimal for the priced problem on forests with at most one seed per tree, bound for any sample size the expected loss of DEFER against its initial plan, and show that its gain over the best one-shot plan is unbounded on a family of instances. In a pre-specified study on ten empirical networks and five probability models with correction for multiple comparisons, DEFER prevents $3.6$--$11.6$ percentage points more of the spread than source-integrated sampling, a one-shot method of 2026, and $1.4$--$2.7$ points more than the best one-shot plan in the three supercritical models. Gains are smaller when cascades are small. DEFER keeps its advantage over source-integrated sampling when probabilities are wrong by a factor of two and under random failures, but not when half of the activations are missed. An unknown delay of interventions reverses it; planning with a known delay restores it. Organizations should therefore hold budget back only if they can observe and act faster than the cascade spreads.
 \end{abstract}
 
 \begin{keyword}
@@ -82,7 +82,7 @@ The problem is \emph{influence minimization} (IMIN) \citep{xie2023,xie2024}: giv
 \item \emph{A pre-specified experimental study} against the most recent one-shot method, the best of three one-shot plans, and the adaptive policies of \citet{shi2019}, on ten empirical networks and five probability models, with the seed set as the statistical unit and correction for multiple comparisons, and with tests of misspecified probabilities, correlated propagation, incomplete observation, delayed interventions and structural failures (Section~\ref{sec:experiments}).
 \end{enumerate}
 
-@@FINDINGS@@
+\paragraph{Main findings} The gain from adapting depends on the regime. In the three supercritical models DEFER prevents $3.6$--$11.6$ percentage points (pp) more of the spread than source-integrated sampling and $1.4$--$2.7$ pp more than the best of three one-shot plans, and in $150$ single settings it is never significantly worse than any competitor. In the weighted cascade model, where cascades are small, none of the three primary comparisons is significant. Giving the one-shot methods many times more samples does not close the gap. The results also show when adapting should be avoided: if blocks take effect one round later than the controller believes, DEFER prevents $20$ pp less than source-integrated sampling, and only planning with the known delay repairs this.
 
 \paragraph{Roadmap} Section~\ref{sec:related} reviews related work and Section~\ref{sec:prelim} fixes the model. Section~\ref{sec:defer} presents DEFER, its guarantees and its complexity. Section~\ref{sec:experiments} reports the experiments. Section~\ref{sec:discussion} discusses implications and limitations and concludes. Proofs and further tables are in the appendices.
 
@@ -691,14 +691,23 @@ Supply disruption \citep{li2021,dolgui2021}; buffer or reroute suppliers & parti
 \end{tabular}
 \end{table}
 
-@@IMPLICATIONS@@
+
+The experiments translate into three recommendations. First, the response time should be measured before an adaptive policy is adopted. Delay is the only violated assumption under which DEFER was significantly worse than a competitor (Table~\ref{tab:robustness}): if blocks take effect one round late and the controller does not know it, DEFER prevents $20$ pp less of the spread than a one-shot plan of source-integrated sampling. If the delay is known and used in planning, the loss turns into a gain (Table~\ref{tab:delay}). An organization that cannot state its delay should prefer a one-shot plan. Second, holding budget back presupposes good monitoring. The gain over the best one-shot plan is $5.1$ pp when every activation is seen, $1.2$ pp when each is detected with probability $0.8$ per round, and $-2.2$ pp with probability $0.5$. Third, rough knowledge of the transmission probabilities was sufficient in these experiments. With probabilities that were wrong by a factor of two DEFER was not significantly worse than any competitor, and overestimating them did less harm to DEFER than to the others.
+
+The size of the effect also matters for the decision. In small outbreaks the best one-shot plan is nearly as good as DEFER and simpler to carry out. The case for holding budget back is strongest for outbreaks that would otherwise become large.
+
 
 \subsection{Limitations}\label{sec:limitations}
 
 First, the experiments simulate cascades on empirical networks; no observed cascade and no real intervention enters them. The probability models cover small and large cascades, but real transmission probabilities are not known for these networks. Second, the seeds are few and mostly drawn at random, and the largest network of the main benchmark has about $23{,}000$ vertices. Section~\ref{sec:exp-cost} reports running times, not solution quality, for larger networks. Third, all competitors are our own implementations. For source-integrated sampling we followed the published description, with a fixed sample size instead of its adaptive stopping rule, and did not run the authors' code; for the policies of \citet{shi2019} we replaced the linear threshold model by the independent cascade model, so their approximation guarantees do not apply here. Fourth, the guarantee of Theorem~\ref{thm:defer-dominates} is relative to the initial one-shot plan and assumes that the model used for planning is correct. No approximation factor relative to the best adaptive policy is known outside trees, and the lower bound of Theorem~\ref{thm:price} is available only there. Fifth, blocks are permanent and all have the same cost. Different costs would only change the price in \eqref{eq:fixedpoint} from $\lambda$ to $\lambda$ times the cost of the vertex, but this case was not tested, and neither were temporary blocks.
 
 \subsection{Conclusion}\label{sec:conclusion}
-@@CONCLUSION@@
+
+The question was whether a limited blocking budget should be spent at once or held back while a cascade unfolds. DEFER answers it with a price for each unit of budget and with a test before every change of plan. The price policy is optimal for the priced problem on forests with at most one seed per tree, the expected loss against the initial one-shot plan is bounded for any sample size, and the same algorithm has an unbounded gain over one-shot plans on a family of instances.
+
+On ten empirical networks the gain is significant in the supercritical models, against the most recent one-shot method, against the best of three one-shot plans and against earlier adaptive policies. It is small when cascades are small. It shrinks or vanishes when activations are missed, and it turns into a loss when interventions are late and the delay is not known. Adaptive blocking is therefore a tool for organizations that see and act faster than the process they contain, or that at least know how late they are.
+
+Three questions remain open. An approximation guarantee relative to the best adaptive policy is known only for the priced problem on trees. Partial observation requires a policy that also infers which vertices are active. Finally, a field study with an organization that records detection and response times would show how often the conditions of Section~\ref{sec:org} hold.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Quang-Vinh Dang:} Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Writing -- original draft, Writing -- review \& editing. \textbf{Dat Le:} Writing -- review \& editing. \textbf{Minh Ngoc Dinh:} Writing -- review \& editing.
