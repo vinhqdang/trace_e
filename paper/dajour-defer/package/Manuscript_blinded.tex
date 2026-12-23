@@ -514,7 +514,7 @@ DEFER saves less than the one-shot optimum in none of the $156$ instances and mo
 
 \paragraph{Trees with a lower bound} On trees with a single seed, Theorem~\ref{thm:price} gives a lower bound on the expected spread of every adaptive policy, the maximum over the price $\lambda$ of the priced optimum minus $\lambda b$. We compute it for four families of trees (random recursive trees and preferential-attachment trees with $2000$ vertices, and random spanning trees of the power grid and of the euroroad network), uniform probabilities $0.5$, $0.7$ and $0.9$ and budgets $1$, $3$ and $5$, with $50$ random trees and seeds each and $40$ cascades per seed.
 
-Table~\ref{tab:trees} shows that DEFER is close to optimal here. Summed over all $1800$ instances its mean spread is $3\%$ above the bound ($95\%$ interval $1$--$5\%$), so it attains at least $99.9\%$ of the largest reduction that any adaptive policy could achieve in expectation, up to sampling error. BEST-1 attains $66\%$ and $k$-R $99\%$; in terms of remaining spread $k$-R is still $56\%$ above the bound. DEFER-P is as good as DEFER ($p=0.49$). With one seed on a tree the cascade approaches each planned vertex along a single path, so deferral with re-planning is sufficient, and price policies are not needed. The largest gaps occur on the spanning trees of the two infrastructure networks. We cannot tell whether they are due to the policy or to the bound, which need not be tight.
+Table~\ref{tab:trees} shows that DEFER is close to optimal here. Summed over all $1800$ instances its mean spread is $3\%$ above the bound ($95\%$ interval $1$--$5\%$), so it attains at least $99.9\%$ of the largest reduction that any adaptive policy could achieve in expectation, up to sampling error. BEST-1 attains $66\%$ and $k$-R $99\%$; in terms of remaining spread $k$-R is still $56\%$ above the bound. DEFER-P is as good as DEFER ($p=0.46$). With one seed on a tree the cascade approaches each planned vertex along a single path, so deferral with re-planning is sufficient, and price policies are not needed. The largest gaps occur on the spanning trees of the two infrastructure networks. We cannot tell whether they are due to the policy or to the bound, which need not be tight.
 
 \begin{table}[t]
 \centering
@@ -666,7 +666,23 @@ The same three networks with $R_0=1.5$ and $b=20$ are used to vary one setting o
 \resizebox{\textwidth}{!}{\input{tables/sens_seeds}}
 \end{table}
 
-@@ILP@@
+\subsection{Exact optimization of the one-shot problem}\label{sec:exp-ilp}
+
+BEST-1 is a heuristic plan, so DEFER could be better only because its starting plan is poor. We therefore compare it with the exact optimum of the sampled one-shot problem: choose at most $b$ blocks that minimize the mean spread over a fixed set of live-edge samples. The problem is solved by a decomposition in the spirit of the Benders and bilevel methods for related problems \citep{taninmis2019,taninmis2022}. The master problem selects the blocks. For every sample, a tree that spans the vertices still reached gives a linear lower bound on the spread of that sample, which is tight at the current selection, and violated bounds are added until upper and lower bound meet. The master problem is solved by the mixed-integer solver HiGHS. We use $100$ samples, seven networks from $34$ to about $5000$ vertices, $R_0\in\{0.8,1.2\}$, budgets $3$, $6$ and $10$, two to five seeds, $20$ seed sets per combination, and a limit of $60$ seconds per instance. DEFER uses $100$ selection and $100$ held-out samples and starts from the AG plan here, in one version, and from the plan of the decomposition in another. All plans are then evaluated on $40$ new cascades per instance.
+
+The decomposition proves optimality in $788$ of the $840$ instances. The other $52$ stopped at the time limit, with a mean remaining gap of $5\%$ of the spread without blocking. In the solved instances AG finds an optimal set for the sampled problem in $86\%$ and GR in $91\%$ of the cases (Table~\ref{tab:benders}). On new cascades the exact plan is significantly better than AG only on the euroroad network. One-shot greedy plans thus leave little room for improvement on these instances, and part of what the exact solution gains on the $100$ samples does not carry over to new cascades.
+
+DEFER, although it starts from the AG plan, prevents significantly more spread than the exact one-shot plan on three of the seven networks (highschool, euroroad and power grid, by $0.9$, $3.0$ and $0.6$ vertices on average) and does not differ significantly on the others. Starting from the exact plan instead of the AG plan makes no significant difference on any network. The value of adapting is therefore not an artifact of a weak starting plan.
+
+These results are limited to small budgets and moderate networks and concern the one-shot problem. They do not show that DEFER is better than exact or bilevel optimization in general. Such methods solve a different problem, and where they are fast enough they can supply the starting plan. We know of no exact method for the adaptive problem on graphs of this size.
+
+\begin{table}[t]
+\centering
+\caption{Exact one-shot optimization on $100$ samples, $120$ instances per network. Solved: instances solved to proven optimality within $60$ seconds; seconds: median times of the exact method and of DEFER; AG gap: mean excess of AG over the optimum on the samples, in percent of the spread without blocking, solved instances. Spread prevented is measured on new cascades. Exact+P: the exact plan with pure deferral and re-planning (DEFER-P); exact+DEFER: DEFER started from the exact plan. Tests are computed per seed set after averaging over the three budgets, with Holm correction over the seven networks.}\label{tab:benders}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{\input{tables/benders}}
+\end{table}
 
 @@COST@@
 

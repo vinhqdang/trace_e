@@ -392,7 +392,12 @@ def part_trees():
         REP.setdefault("trees", {})[f"{k}{p}"] = ex | dict(none=float(z.none.mean()), bound=float(z.bound.mean()))
     S = lambda q: float((T.none - T[q]).sum() / (T.none - T.bound).sum())
     REP["trees_all"] = {q: S(q) for q in ("sig", "best1", "kR", "nopush", "deferI")}
-    C = {q: stats.pooled([((z[q] - z.deferI) / z.none.mean()).to_numpy() for _, z in T.groupby(["kind", "p", "b"])]) for q in ("sig", "best1", "kR", "nopush")}
+    # the same random tree is used for all p and b: one value per tree
+    N = T.groupby(["kind", "p", "b"]).none.transform("mean")
+    C = {q: stats.pooled([z.to_numpy() for _, z in ((T[q] - T.deferI) / N).groupby([T.kind, T.inst]).mean().groupby(level=0)]) for q in ("sig", "best1", "kR", "nopush")}
+    W, r = T.groupby(["kind", "inst"])[["deferI", "bound"]].sum(), np.random.default_rng(0)
+    B = [sum(z.to_numpy()[r.integers(len(z), size=len(z))].sum(0) for _, z in W.groupby(level=0)) for _ in range(5000)]
+    REP["trees_gap"] = dict(mean=float(T.deferI.sum() / T.bound.sum() - 1), lo=float(np.quantile([x[0] / x[1] - 1 for x in B], .025)), hi=float(np.quantile([x[0] / x[1] - 1 for x in B], .975)))
     REP["trees_contrast"] = C
     tex("trees", tabular("lrrrrrrrrrr", r" & & & lower & \multicolumn{5}{c}{mean spread} & \multicolumn{2}{c}{above bound (\%)} \\" "\n" r"Tree & $p$ & none & bound & SIG & BEST-1 & $k$-R & DEFER-P & DEFER & BEST-1 & DEFER", rows))
 
@@ -598,13 +603,14 @@ def part_benders():
         rows.append(f"{NET[x]} & {int(z.optimal.sum())}/{len(z)} & {z.sec.median():.1f} & {z.sec_deferI.median():.2f} & {pct(gap[z.optimal].mean())} & {s('test_ag')} & {s('test_gr')} & {s('test_benders')} & {s('test_nopush_benders')} & {s('test_nopush')} & {s('test_deferI')} & {s('test_deferI_benders')}")
         REP.setdefault("benders", {})[x] = dict(solved=int(z.optimal.sum()), n=len(z), sec=float(z.sec.median()), secD=float(z.sec_deferI.median()), gap=float(gap[z.optimal].mean()), **{k: float(1 - z[k].sum() / z.test_none.sum()) for k in z if k.startswith("test_")})
     C = {}
+    U = T.groupby(["network", "r0", "inst"], sort=False)[[k for k in T if k.startswith("test_")]].mean().reset_index()  # budgets share a seed set: one value per seed set
     pair = [("test_benders", "test_ag"), ("test_deferI", "test_benders"), ("test_nopush", "test_benders"), ("test_deferI_benders", "test_deferI"), ("test_nopush_benders", "test_nopush")]
     for a, b in pair:
-        C[f"{a}|{b}"] = {x: stats.contrast(z[a].to_numpy(), z[b].to_numpy()) for x, z in T.groupby("network", sort=False)}
+        C[f"{a}|{b}"] = {x: stats.contrast(z[a].to_numpy(), z[b].to_numpy()) for x, z in U.groupby("network", sort=False)}
         for x, h in zip(C[f"{a}|{b}"], stats.holm([v["p"] for v in C[f"{a}|{b}"].values()])):
             C[f"{a}|{b}"][x]["holm"] = float(h)
     REP["benders_contrasts"] = {k: {x: {q: float(w) for q, w in v.items()} for x, v in d.items()} for k, d in C.items()}
-    tex("benders", tabular("lrrrrrrrrrrr", r" & \multicolumn{3}{c}{exact one-shot problem} & AG gap & \multicolumn{4}{c}{saved, one-shot and lazy (\%)} & \multicolumn{3}{c}{saved, adaptive (\%)} \\" "\n" r"Network & solved & sec. & DEFER sec. & (\%) & AG & GR & exact & exact+P & DEFER-P & DEFER & exact+DEFER", rows))
+    tex("benders", tabular("lrrrrrrrrrrr", r" & & \multicolumn{2}{c}{seconds} & AG gap & \multicolumn{3}{c}{prevented, one-shot (\%)} & \multicolumn{4}{c}{prevented, adaptive (\%)} \\" "\n" r"Network & solved & exact & DEFER & (\%) & AG & GR & exact & exact+P & DEFER-P & DEFER & exact+DEFER", rows))
 
 
 def part_sigsize():
