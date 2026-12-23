@@ -225,9 +225,15 @@ def sigsize():
     run_cells("sigsize", sigsize_cell, cells)
 
 
+def _mem(key):
+    with open("/proc/self/status") as f:
+        return next(int(x.split()[1]) for x in f if x.startswith(key))
+
+
 def scale_one(a):
     """Runs in its own process so that the peak resident memory belongs to one configuration."""
-    import resource
+    import ctypes
+    import gc
     net, r0, b, theta, ns = a
     cfg = {**bench.DEFAULTS, "network": net, "prob": "const", "r0": r0, "n_seeds": ns, "seed": 5}
     g, p = bench.setup(cfg)
@@ -238,7 +244,11 @@ def scale_one(a):
     S = E.build_samples(warm.indptr, warm.indices, warm.weights, np.array([0]), w, np.uint64(1), 5)
     E.greedy(len(w), np.array([0]), S, 1, -1.0), E.greedy_replace(warm.indptr, warm.indices, np.array([0]), S, 1)
     E.source_integrated_greedy(warm.indptr, warm.indices, warm.weights, E.revmap(warm.indptr, warm.indices), np.array([0]), w, np.uint64(1), 5, 1)
-    base = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    gc.collect()  # memory freed after reading the network must not hide what the algorithms use
+    ctypes.CDLL("libc.so.6").malloc_trim(0)
+    with open("/proc/self/clear_refs", "w") as f:
+        f.write("5")  # reset the peak to the current resident size
+    base = _mem("VmRSS")
     T = {"ag": [], "gr": [], "sig": [], "start": [], "nopush": [], "deferI": []}
     rounds, reach, spread = [], [], []
     for i in range(5):
@@ -269,7 +279,7 @@ def scale_one(a):
             T[k].append(time.perf_counter() - t)  # adaptive part only
         rounds.append(res[2])
         spread.append(res[0])
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    peak = _mem("VmHWM")
     return dict(network=net, n=g.n, m=len(g.indices) // 2, r0=r0, b=b, theta=theta, reach=float(np.mean(reach)), rounds=float(np.mean(rounds)),
                 spread=float(np.mean(spread)), mem_mb=(peak - base) / 1024, graph_mb=(g.indptr.nbytes + g.indices.nbytes + g.weights.nbytes) / 2 ** 20,
                 **{"sec_" + k: float(np.mean(v)) for k, v in T.items()}, **{"max_" + k: float(np.max(v)) for k, v in T.items()})
