@@ -19,7 +19,7 @@ if left:
 SETS = [("E", "Editor-in-Chief", "Point"), ("A", "Associate Editor", "Point"), ("R1.", "Reviewer 1", "Comment"), ("R2.", "Reviewer 2", "Comment")]
 SYM = {"√": r"$\surd$", "≤": r"$\le$", "≥": r"$\ge$", "→": r"$\to$", "∞": r"$\infty$", "×": r"$\times$", "−": r"$-$", "–": "--", "—": "---", "“": "``", "”": "''", "’": "'", "‘": "`",
        "²": r"\textsuperscript{2}", "₀": r"\textsubscript{0}", "·": r"$\cdot$", "Σ": r"$\Sigma$", "α": r"$\alpha$", "β": r"$\beta$", "δ": r"$\delta$", "θ": r"$\theta$", "κ": r"$\kappa$",
-       "λ": r"$\lambda$", "σ": r"$\sigma$", "τ": r"$\tau$", "Δ": r"$\Delta$", "…": r"\ldots{}", "ı": r"{\i}", "ş": r"{\c s}"}
+       "λ": r"$\lambda$", "σ": r"$\sigma$", "τ": r"$\tau$", "Δ": r"$\Delta$", "…": r"\ldots{}", "ő": r"{\H o}", "ı": r"{\i}", "ş": r"{\c s}"}
 
 
 def esc(s):
