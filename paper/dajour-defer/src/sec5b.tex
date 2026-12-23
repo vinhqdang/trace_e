@@ -74,4 +74,28 @@ For subcritical cascades ($R_0=0.8$) DEFER is significantly better than SIG and 
 
 @@TOL@@
 
-@@REST@@
+@@REGIME@@
+
+\subsection{Violated model assumptions}\label{sec:exp-robust}
+
+The controller plans with the independent cascade model, exact probabilities, complete observation and immediate blocks. In this section the true process deviates from these assumptions and, except in the last experiment, the controller is not told. Table~\ref{tab:robustness} covers three networks (power-grid, LastFM-Asia, p2p-Gnutella08) with $R_0=1.5$ and $b=20$. With only three networks the intervals are wider than in the main benchmark, and after correction over all $75$ tests of the table even the gain of $5.1$ pp over BEST-1 in the reference row is not significant.
+
+\begin{table}[t]
+\centering
+\caption{Violated assumptions: spread prevented (in percent) and paired differences with $95\%$ intervals; three networks, constant probabilities unless stated otherwise, $R_0=1.5$, $b=20$. Look-ahead: DEFER-P that also orders planned vertices one additional hop ahead (two hops for a delay of two rounds). Holm correction over the $75$ tests of this experiment, including those of DEFER-P and the look-ahead against BEST-1.}\label{tab:robustness}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{\input{tables/robustness}}
+\end{table}
+
+\paragraph{Wrong probabilities and correlation} DEFER keeps its advantage when the probabilities are systematically wrong. If the controller assumes twice the true values, every method prevents less, but DEFER loses least and is $22.0$ pp better than SIG and $12.8$ pp better than BEST-1. If it knows only the mean of heterogeneous probabilities, the gains are $10.0$ and $6.9$ pp. With independent lognormal errors on every edge and with correlated transmission across all edges the differences are small and not significant. In no case with wrong probabilities or correlated transmission is DEFER significantly worse than a competitor.
+
+\paragraph{Incomplete observation} When each activation is detected with probability $0.8$ per round, DEFER is about as good as BEST-1. At $0.5$ it prevents $2.2$ pp less, a difference that is not significant. An adaptive policy cannot react to activations that it does not see, and the advantage of adapting disappears.
+
+\paragraph{Structural failures} Vertices or edges fail before the cascade starts and the controller plans on the intact network \citep[cf.][]{@@FAILREFS@@}. With random failures of $5\%$ or $20\%$ of the vertices or $20\%$ of the edges DEFER remains better than SIG by $6.8$--$11.7$ pp. The gain over BEST-1 is $3.0$--$5.7$ pp and significant for $20\%$ failed vertices. If the $5\%$ of vertices with the highest degree fail, much of the planned blocking is directed at vertices that no longer matter. All methods then prevent little more than a third of the spread, and DEFER and BEST-1 do not differ significantly.
+
+\paragraph{Delayed interventions} Delay is the assumption that matters most. If blocks become effective one or two rounds later than the controller believes, DEFER prevents only $25.9\%$ and $22.2\%$ of the spread. It is then significantly worse than SIG and $k$-R, by $14$--$22$ pp. The reason is the rule itself: a vertex is blocked when the cascade is next to it, and a late block then misses. BEST-1 suffers almost as much, because the plans that look best without delay lie close to the seeds.
+
+@@DELAY@@
+
+@@SENSBLOCK@@

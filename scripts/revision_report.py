@@ -528,6 +528,24 @@ def part_robustness():
     tex("robustness", tabular(r"p{0.27\textwidth}rrrrrrr", r" & \multicolumn{4}{c}{spread prevented (\%)} & \multicolumn{3}{c}{DEFER minus \dots\ (pp)} \\" "\n" r"Violation & BEST-1 & DEFER-P & look-ahead & DEFER & SIG & BEST-1 & $k$-R", rows))
 
 
+def part_delay():
+    D = spread("delay")
+    Z = {}
+    for d in (1, 2):
+        Q = [x for x in D if x[0]["delay"] == d]
+        if Q:
+            Z[d] = {x: pool(Q, "deferd", x) for x in ("sig", "kR@3", "deferI", "best1d")} | dict(
+                lev={p: float(np.mean([1 - X[p][0].mean() / X["none"][0].mean() for _, X, _ in Q])) for p in ("sig", "best1", "kR@3", "deferI", "best1d", "deferd")},
+                nets={NET[c["network"]]: {p: float(1 - X[p][0].mean() / X["none"][0].mean()) for p in ("sig", "kR@3", "deferI", "best1d", "deferd")} for c, X, _ in Q})
+    fam = [(d, x) for d in Z for x in ("sig", "kR@3", "deferI", "best1d")]
+    for (d, x), h in zip(fam, stats.holm([Z[d][x]["p"] for d, x in fam])):
+        Z[d][x]["holm"] = float(h)
+    REP["delay"] = {str(k): v for k, v in Z.items()}
+    tex("delay", tabular("rrrrrrrrr", r" & \multicolumn{3}{c}{delay unknown (\%)} & \multicolumn{2}{c}{delay known (\%)} & \multicolumn{3}{c}{DEFER, delay known, minus \dots\ (pp)} \\" "\n"
+        r"Delay & SIG & $k$-R & DEFER & one-shot & DEFER & SIG & $k$-R & one-shot, known",
+        [f"{d} & " + " & ".join(pct(z["lev"][p]) for p in ("sig", "kR@3", "deferI", "best1d", "deferd")) + " & " + " & ".join(ci(z[x]) for x in ("sig", "kR@3", "best1d")) for d, z in Z.items()]))
+
+
 def part_sensitivity():
     D = spread("sensitivity")
     base = lambda c: c["n_seeds"] == 10 and c["seed_rule"] == "random"
@@ -617,7 +635,7 @@ if __name__ == "__main__":
     rp = os.path.join(OUT, "report.json")
     if os.path.exists(rp):
         REP.update(json.load(open(rp)))
-    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "sensitivity", "benders", "sigsize", "scaling", "tolerance", "effort", "shadow", "startol") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
+    parts = sys.argv[1:] or [p for p in ("main", "equal", "rivals", "star", "trees", "synthetic", "robustness", "delay", "sensitivity", "benders", "sigsize", "scaling", "tolerance", "effort", "shadow", "startol") if os.path.exists(os.path.join(OUT, p)) or os.path.exists(os.path.join(OUT, p + ".json"))]
     for p in parts:
         REP.pop(p, None)
         globals()["part_" + p]()
