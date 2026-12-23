@@ -215,3 +215,14 @@ def test_source_integrated_greedy():
         a += ev(sig(8), 8)
         b += ev(E.lsbm(g.n, F, S, 8), 8)
     assert a < 1.05 * b
+
+
+def test_planning_samples_are_charged_even_if_ag_wins():
+    from trace_e.adaptive import bench
+    cfg = {**bench.DEFAULTS, "network": "karate", "prob": "const", "r0": 1.2, "n_seeds": 2, "budgets": [3], "draws": 1, "theta": 20, "theta0": 50, "theta_sig": 640,
+           "policies": ["none", "best1", "deferI", "ag_eq"], "max_eq": 40000, "seed": 1}
+    bench.setup(cfg)
+    for i in range(8):
+        R = bench._instance((cfg, i))
+        assert R[2, 0, 0, 3] >= 2 * 50 + 640
+        assert R[3, 0, 0, 3] >= R[2, 0, 0, 3]

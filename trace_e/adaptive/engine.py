@@ -1076,6 +1076,7 @@ def episode(indptr, indices, p, live, seeds, budget, policy, plan0, theta, key, 
                     for i in range(nc):
                         chosen[i] = X2[len(X2) - 1 - i]
                 else:
+                    X[:nx] = np.sort(X[:nx])  # ties in favor of the smallest index, as in _sim
                     val = np.empty(nx)
                     for i in range(nx):
                         v = X[i]

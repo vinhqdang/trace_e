@@ -67,7 +67,7 @@ def star_cell(a):
         live = np.random.default_rng([D, L, b, int(1000 * p), r]).random(len(g.indices)) < g.weights
         none[r] = live[g.indptr[0]: g.indptr[1]].sum() * (L + 1)
         for k, pol in tot.items():
-            X[k][r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, heads[:b], 2 * theta if pol in (1, 2, 3) else theta, np.uint64(r + 1), k_per_round=1, classes=8)[0]
+            X[k][r] = E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, heads[:b], 2 * theta if pol in (1, 2, 3) else theta, np.uint64(r + 1), k_per_round=1, classes=8, theta0=1000 if pol == 5 else 0)[0]  # k-R: 1000 samples in round 0, then 800
     exact = [k * p * (L + 1) + L * emin(D - k, p, b - k) for k in range(b + 1)]
     row = dict(Delta=D, p=p, L=L, b=b, reps=reps, theta=theta, one_shot=b * p * (L + 1), wait=exact[0], optimum=max(exact), k_opt=int(np.argmax(exact)))
     for k in tot:
@@ -191,7 +191,7 @@ def tree_cell(a):
         live = rng.random(len(g.indices)) < g.weights
         for k, pol, P in (("none", 0, sig[:0]), ("sig", 0, sig), ("best1", 0, best), ("kR", 5, sig[:0]), ("nopush", 1, best), ("deferI", 7, best)):
             out[k] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, P, 400 if pol in (1, 2, 3) else 200, np.uint64((int(key) + 7 * d + 3) % 2 ** 62), classes=8,
-                                k_per_round=int(np.ceil(b / 3)))[0] / draws
+                                k_per_round=int(np.ceil(b / 3)), theta0=1000 if pol == 5 else 0)[0] / draws
     return dict(kind=kind, p=p0, b=b, inst=i, bound=bound, **out)
 
 
@@ -295,8 +295,8 @@ def scaling():
         try:
             out = subprocess.run([sys.executable, os.path.abspath(__file__), "scale-one", json.dumps(c)], capture_output=True, text=True, check=True, timeout=1500).stdout
             rows.append(json.loads(out.strip().splitlines()[-1]))
-        except (subprocess.TimeoutExpired, subprocess.CalledProcessError) as e:
-            rows.append(dict(network=c[0], r0=c[1], b=c[2], theta=c[3], error=type(e).__name__, detail=str(getattr(e, "stderr", ""))[-300:]))
+        except subprocess.TimeoutExpired as e:  # any other failure, e.g. a network that was not downloaded, stops the study
+            rows.append(dict(network=c[0], r0=c[1], b=c[2], theta=c[3], error=type(e).__name__))
         print(rows[-1], flush=True)
         save("scaling", rows)
 

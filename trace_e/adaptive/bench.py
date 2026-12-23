@@ -183,7 +183,7 @@ def _instance(job):
                 continue
             extra_t, extra_s = 0.0, 0
             base, _, arg = name.partition("@")
-            start = plans.get("best1", ag)
+            start, from_best = plans.get("best1", ag), "best1" in plans and arg not in ("ag", "small")
             if arg == "ag":
                 start, arg = ag, ""
             if arg == "small":
@@ -250,7 +250,7 @@ def _instance(job):
                         start = none
                     r = run(pid, start if pid != 4 else none, b, d, **kw)
                     if pid != 4 and arg != "cold":
-                        extra_t, extra_s = (t_plan["best1"], 2 * th0 + cfg["theta_sig"]) if start is not ag else (t_ag, th0)
+                        extra_t, extra_s = (t_plan["best1"], 2 * th0 + cfg["theta_sig"]) if from_best else (t_ag, th0)  # the choice among three plans is paid for even if AG wins
                 r[3] += extra_s
                 r[-1] += extra_t
                 R[k, j, d] = r

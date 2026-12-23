@@ -29,7 +29,7 @@ Let $\lambda>0$, and let
 \end{equation}
 where $v$ ranges over the out-neighbors of $u$.
 \begin{enumerate}
-\item[(a)] If all probabilities are positive, \eqref{eq:fixedpoint} has exactly one solution in $[0,\lambda]^E$, and iterating its right-hand side converges to it from $0$ (increasing) and from $\lambda$ (decreasing).
+\item[(a)] Equation~\eqref{eq:fixedpoint} has exactly one solution with values in $[0,\lambda]$, and iterating its right-hand side converges to it from $0$ (increasing) and from $\lambda$ (decreasing).
 \item[(b)] On every graph, the policy $\Gamma(\lambda,\lambda)$ without a budget limit satisfies
 \[
 \mathbb E[\text{activations}]+\lambda\,\mathbb E[\text{blocks}]\;\le\;\Phi(\lambda).
@@ -72,7 +72,7 @@ Spread on a sample is computed by running the policy on that sample round by rou
 
 \paragraph{One-shot planner} Any one-shot method can supply $P_0$. In the experiments $\mathcal P$ computes the plans of AdvancedGreedy and GreedyReplace \citep{xie2023,xie2024} and of source-integrated sampling \citep{chen2026sig} and returns the best of the three on common fresh samples. DEFER thus starts from the strongest one-shot plan available, and its guarantee is relative to that plan.
 
-\begin{table}[h]
+\begin{table}[!htbp]
 \centering
 \caption{Variants of DEFER, and which statements apply to each.}\label{tab:variants}
 \small
@@ -82,14 +82,14 @@ Spread on a sample is computed by running the policy on that sample round by rou
 \hline
 \up DEFER & Algorithm~\ref{alg:defer} & finite-sample guarantee (Theorem~\ref{thm:defer-dominates}) \emph{and} unbounded gain over one-shot plans (Theorem~\ref{thm:adaptivity-gap}) \\
 DEFER-P & plan policies only: from round $1$ on, the challenger is a new AdvancedGreedy plan $\Pi(P')$; if no vertex of the standing plan is left, it is adopted without a test (pure deferral) & same finite-sample guarantee; no gain on the star of paths \\
-DEFER-S & instead of price policies, the challengers block an exposed $v$ while $q_vw_v\ge\tau$, in decreasing order of $q_vw_v$; $w_v$ is the mean number of vertices that $v$ dominates in the selection samples that reach it, and $\tau=2^{-j}\max_vw_v\ge1/4$, $j=0,\dots,11$ & same finite-sample guarantee; ablation \\
+DEFER-S & instead of price policies, the challengers block an exposed vertex when its activation probability in this round times the number of vertices that can be reached only through it (mean over the selection samples that reach it) is at least a threshold; the threshold is chosen from a grid that halves from the largest such number down to at least $1/4$, with ties in favor of the smaller vertex index & same finite-sample guarantee; ablation \\
 DEFER-L & DEFER-P plus the local push-down rule of Section~\ref{sec:pushdown} & heuristic, no guarantee; can be worse than the plan it starts from \\
 \down COMMIT & re-plans in every round and blocks the whole plan at once & heuristic, no guarantee \\
 \hline
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}[t]{0.36\textwidth}
 \centering
@@ -148,9 +148,9 @@ DEFER-L & DEFER-P plus the local push-down rule of Section~\ref{sec:pushdown} & 
 \caption{The algorithm and the worked example. (a) The standing policy changes only after a comparison on fresh samples. (b) Each gateway $a_i$ is activated from the seed $s$ with probability $p$ and then starts a private path that the cascade follows with certainty. A one-shot policy must commit before it is known which gateways are activated; a price policy waits one round and blocks the first path vertex behind an active gateway.}
 \end{figure}
 
-\paragraph{Budget and feasibility} The number of blocked vertices never exceeds $b$: a plan policy holds at most $b_t$ vertices, a price policy stops when the budget is spent, and line~\ref{alg:act} subtracts what was used. A planned vertex that becomes active is dropped from the plan, and the unit reserved for it returns to the remaining budget, where the next challenger may spend it anywhere. If several exposed vertices reach the threshold in the same round and the budget does not cover all of them, those with the largest index are blocked. A deferred vertex that is never exposed costs nothing, so budget can be left over at the end. Table~\ref{tab:variants} names the variants used in this paper.
+\paragraph{Budget and feasibility} The number of blocked vertices never exceeds $b$: a plan policy holds at most $b_t$ vertices, a price policy stops when the budget is spent, and line~\ref{alg:act} subtracts what was used. A unit that is reserved for a planned vertex is spent only when that vertex is exposed. Until then the next challenger may spend it anywhere. If several exposed vertices reach the threshold in the same round and the budget does not cover all of them, those with the largest index are blocked. A deferred vertex that is never exposed costs nothing, so budget can be left over at the end. Table~\ref{tab:variants} names the variants used in this paper.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
@@ -209,7 +209,7 @@ The saving relative to no intervention is $5.1$ vertices for the one-shot plan a
 All statements in this subsection assume the model of Section~\ref{sec:prelim}: the cascade follows the independent cascade model with the probabilities used for planning, activations are observed after every round, and blocks take effect before the next round. Section~\ref{sec:exp-robust} studies violations of these assumptions experimentally.
 
 \begin{lemma}[Deferral is free]\label{lem:defer-free}
-Fix a live-edge realization, the seeds and any set $P$ with $|P|\le b$. The plan policy $\Pi(P)$ produces exactly the same final active set as blocking $P$ at time $0$, and blocks at most as many vertices. If a block takes effect only $\ell$ rounds after it is ordered, the same holds for the policy that orders each vertex of $P$ as soon as it is within $\ell+1$ hops of the frontier (through vertices that can still activate), compared with ordering all of $P$ at time $0$ under the same delay.
+Fix a live-edge realization, the state at the start of a round (at time $0$: the seeds) and any set $P$ of inactive vertices whose size is at most the remaining budget. The plan policy $\Pi(P)$ produces exactly the same final active set as blocking $P$ in that round, and blocks at most as many vertices. If a block takes effect only $\ell$ rounds after it is ordered, the same holds for the policy that orders each vertex of $P$ as soon as it is within $\ell+1$ hops of the frontier (through vertices that can still activate), compared with ordering all of $P$ in that round under the same delay; blocks that were ordered earlier and are still pending do not matter.
 \end{lemma}
 
 Algorithm~\ref{alg:defer} orders a block only when the vertex is exposed. The second statement therefore concerns plan policies with a look-ahead of $\ell$ hops, which Section~\ref{sec:exp-robust} compares with unchanged DEFER under delay.

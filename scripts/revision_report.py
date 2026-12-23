@@ -18,6 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy.stats import norm
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
@@ -67,10 +68,33 @@ def pct(x, d=1):
     return f"{100 * x:.{d}f}"
 
 
+def full_cost(c, R):
+    """The stored main runs charge DEFER only for the AG plan whenever AG won the choice among the three plans.
+    Those runs are recognized exactly (samples minus 800 per test equal theta0 and not 2*theta0 + theta_sig) and
+    are charged here for all three plans and the choice, as bench.py does now."""
+    pol, full = c["policies"], 2 * c["theta0"] + c["theta_sig"]
+    k = pol.index("deferI")
+    cheap = R[k, ..., 3] - 4 * c["theta"] * R[k, ..., 4] == c["theta0"]
+    R = R.copy()
+    R[k, ..., 3] += cheap * (full - c["theta0"])
+    R[k, ..., 10] += cheap * (R[pol.index("best1"), ..., 10] - R[pol.index("ag"), ..., 10])
+    return R
+
+
+def signif(d, se):
+    """Holm-adjusted two-sided normal tests over the rows; returns (number significantly below zero, above zero)."""
+    d, se = np.asarray(d, float), np.asarray(se, float)
+    z = np.where(se > 1e-9, d / np.maximum(se, 1e-9), np.where(np.abs(d) > 1e-6, np.sign(d) * 99, 0))
+    h = stats.holm(2 * norm.sf(np.abs(z))) < .05
+    return int((h & (d < 0)).sum()), int((h & (d > 0)).sum())
+
+
 def spread(suite):
     """[(config, {policy: array[budget, seed set] of mean spread}, raw array)]"""
     out = []
     for c, R in stats.cells(suite):
+        if suite == "main":
+            R = full_cost(c, R)
         S = R[..., 0].mean(-1)
         X = {p: S[i] for i, p in enumerate(c["policies"])}
         for fam, pre in (("kR", ("kR@",)), ("aT", ("aT@",)), ("shi", ("kR@", "aT@"))):  # best variant in hindsight, per budget: favours the competitor
@@ -191,6 +215,9 @@ def part_main():
     rows.append("\\hline")
     for i, x in enumerate(PRIMARY):
         rows.append(("\\up " if not i else "") + f"remaining spread, relative to {POL[x]} & " + " & ".join(f"${pct(LV[m, r]['deferI'] / LV[m, r][x] - 1, 0)}\\%$" for m, r, _ in show))
+    rows.append("\\hline")
+    for i, x in enumerate(PRIMARY):
+        rows.append(("\\up " if not i else "") + f"effect size $d_z$, vs {POL[x]} & " + " & ".join(f"${Z[m, r][x]['dz']:.2f}$" for m, r, _ in show))
     tex("main_pooled", tabular("l" + "r" * len(show), "DEFER vs & " + " & ".join(l.replace("Constant, ", "").replace("Heterogeneous, ", "het., ") for _, _, l in show), rows))
     f, ax = plt.subplots(1, len(show), figsize=(7.2, 2.1), sharey=True, squeeze=False)
     lab = [("sig", "SIG (2026)"), ("best1", "best one-shot plan"), ("shi", r"$k$-R / $\alpha$-T"), ("commit", "COMMIT"), ("ag", "AG"), ("gr", "GR")]
@@ -252,6 +279,9 @@ def part_main():
                         j = c["budgets"].index(bb)
                         v = {p: 1 - X[p][j].mean() / X["none"][j].mean() for p in cols}
                         top = max(round(100 * z, 1) for z in v.values())
+                        if X["none"][j].mean() < 2:  # shares of so small a spread are noise
+                            rows.append(f"{NET[x]} & {X['none'][j].mean():.1f} & " + " & ".join(["--"] * len(cols)))
+                            continue
                         rows.append(f"{NET[x]} & {X['none'][j].mean():.0f} & " + " & ".join((f"\\textbf{{{pct(v[p])}}}" if round(100 * v[p], 1) == top else pct(v[p])) for p in cols))
         tex(f"main_levels_{bb}", tabular("l" + "r" * (len(cols) + 1), "Network & none & " + " & ".join(POL[p] for p in cols), rows))
     rows = []
@@ -374,12 +404,10 @@ def part_startol():
     al = [c for c in T.columns if c[0] == "a" and not c.endswith("_se")]
     M = T[al].to_numpy()
     T["best"], j = M.max(1), M.argmax(1)
-    REP["startol"] = {a: dict(below=int((T[a] < T.one_shot - 3 * T[a + "_se"]).sum()), above=int((T[a] > T.one_shot + 3 * T[a + "_se"]).sum()), max_loss=float((1 - T[a] / T.one_shot).max()),
-                              ratio=float((T[a] / T.optimum).median()), defer_better=int(((T.deferI - T[a]) / np.hypot(T.deferI_se, T[a + "_se"]).clip(lower=1e-9) > 3).sum()),
-                              defer_worse=int(((T.deferI - T[a]) / np.hypot(T.deferI_se, T[a + "_se"]).clip(lower=1e-9) < -3).sum())) for a in al}
+    REP["startol"] = {a: dict(zip(("below", "above"), signif(T[a] - T.one_shot, T[a + "_se"])), max_loss=float((1 - T[a] / T.one_shot).max()),
+                              ratio=float((T[a] / T.optimum).median()), **dict(zip(("defer_worse", "defer_better"), signif(T.deferI - T[a], np.hypot(T.deferI_se, T[a + "_se"]))))) for a in al}
     se = np.take_along_axis(T[[a + "_se" for a in al]].to_numpy(), j[:, None], 1)[:, 0]
-    z = (T.deferI - T.best) / np.maximum(np.hypot(T.deferI_se, se), 1e-9)
-    REP["startol"]["best"] = dict(defer_better=int((z > 3).sum()), defer_worse=int((z < -3).sum()), ratio_median=float((T.deferI / T.best).median()), ratio_min=float((T.deferI / T.best).min()))
+    REP["startol"]["best"] = dict(zip(("defer_worse", "defer_better"), signif(T.deferI - T.best, np.hypot(T.deferI_se, se))), ratio_median=float((T.deferI / T.best).median()), ratio_min=float((T.deferI / T.best).min()))
 
 
 def part_trees():
@@ -409,13 +437,15 @@ def part_star():
     for _, z in g[(g.p.isin([.05, .1, .2, .4])) & g.b.isin([1, 2, 4, 8]) & g.Delta.isin([4, 16])].iterrows():
         rows.append(f"{int(z.Delta)} & {z.p:g} & {int(z.b)} & {z.one_shot:.2f} & {z.wait:.2f} & {z.optimum:.2f} & {z.nopush:.2f} & {z.defer:.2f} & {z.kR:.2f} & {z.deferI:.2f} ({z.deferI_se:.2f})")
     tex("star", tabular("rrrrrrrrrr", r"$\Delta$ & $p$ & $b$ & one-shot & waiting & optimum & DEFER-P & DEFER-L & $k$-R & DEFER", rows))
-    z = lambda a, se: (T[a] - T.one_shot) / np.maximum(T[se], 1e-9)
+    G = {k: signif(T[k] - T.one_shot, T[k + "_se"]) for k in ("nopush", "defer", "deferI", "kR")}
+    covers = T.b == T.Delta
     REP["star"] = dict(cells=len(T), wait_better=int((T.wait > T.one_shot + 1e-9).sum()),
                        defer_vs_opt_median=float((T.deferI / T.optimum).median()), defer_vs_opt_min=float((T.deferI / T.optimum).min()),
-                       **{k + "_below_oneshot": int((z(k, k + "_se") < -3).sum()) for k in ("nopush", "defer", "deferI", "kR")},
-                       **{k + "_above_oneshot": int((z(k, k + "_se") > 3).sum()) for k in ("nopush", "defer", "deferI", "kR")},
+                       **{k + "_below_oneshot": v[0] for k, v in G.items()},
+                       **{k + "_above_oneshot": v[1] for k, v in G.items()}, instances_budget_covers=int(covers.sum()),
+                       defer_ratio_L5=[float((T.deferI / T.optimum)[T.L >= 5].min()), float((T.deferI / T.optimum)[T.L >= 5].max())],
                        **{k + "_loss_max": float((1 - T[k] / T.one_shot).max()) for k in ("nopush", "defer", "deferI", "kR")},
-                       max_gain=float((T.deferI / T.one_shot).max()), beats_kR=int(((T.deferI - T.kR) / np.hypot(T.deferI_se, T.kR_se) > 3).sum()))
+                       max_gain=float((T.deferI / T.one_shot).max()), beats_kR=signif(T.deferI - T.kR, np.hypot(T.deferI_se, T.kR_se)))
     f, ax = plt.subplots(1, 2, figsize=(6.6, 2.7))
     for a, (k, t) in zip(ax, (("deferI", "DEFER"), ("defer", "DEFER-L (local push-down rule)"))):
         for p, col, mk in ((.05, BLUE, "o"), (.1, ORANGE, "s"), (.2, AQUA, "D")):
@@ -474,13 +504,13 @@ def part_synthetic():
         q = net_stats(x, s) if (x, s) not in _NS else _NS[x, s]
         _NS[x, s] = q
         p = min(1.0, r / (q["het"] * q["mean"] - 1))
-        rows.append(dict(network=x, r0=r, b=b, y=z.pp.iloc[0], alt=np.log2(5 * q["mean"] / b), p=p, het=np.log2(q["het"]), clust=q["clust"], size=np.log2(max(1, z.none.iloc[0]))))
+        rows.append(dict(network=x, graph=f"{x}/{s}", r0=r, b=b, y=z.pp.iloc[0], alt=np.log2(5 * q["mean"] / b), p=p, het=np.log2(q["het"]), clust=q["clust"], size=np.log2(max(1, z.none.iloc[0]))))
     Q = pd.DataFrame(rows)
     V = ["alt", "p", "het", "clust", "size"]
     A = (Q[V] - Q[V].mean()) / Q[V].std()
     X = np.column_stack([np.ones(len(Q)), A])
     beta = np.linalg.lstsq(X, 100 * Q.y, rcond=None)[0]
-    grp = Q.network + "_" + Q.r0.astype(str)
+    grp = Q.graph  # one cluster per generated graph: it is reused for all R0 and budgets
     rng = np.random.default_rng(0)
     ids = grp.unique()
     ix = {g: np.flatnonzero(grp == g) for g in ids}
@@ -492,7 +522,7 @@ def part_synthetic():
     r2 = 1 - ((100 * Q.y - X @ beta) ** 2).sum() / ((100 * (Q.y - Q.y.mean())) ** 2).sum()
     REP["structure"] = dict(r2=float(r2), coef={v: [float(beta[i + 1]), float(lo[i + 1]), float(hi[i + 1])] for i, v in enumerate(V)}, spearman={v: float(Q[[v, "y"]].corr("spearman").iloc[0, 1]) for v in V})
     lab = dict(alt="exposed alternatives per budget unit (log)", p="activation probability", het=r"degree heterogeneity $\langle k^2\rangle/\langle k\rangle^2$ (log)", clust="clustering", size="cascade size without blocking (log)")
-    tex("structure", tabular("lrrr", r"Predictor (standardized) & coefficient & 95\% interval & Spearman $\rho$", [f"{lab[v]} & ${beta[i + 1]:.1f}$ & $[{lo[i + 1]:.1f},\\,{hi[i + 1]:.1f}]$ & ${REP['structure']['spearman'][v]:.2f}$" for i, v in enumerate(V)]))
+    tex("structure", tabular("lrrr", r"Predictor (standardized) & coefficient & 95\% interval & Spearman $\rho$", [f"{lab[v]} & ${beta[i + 1]:.2f}$ & $[{lo[i + 1]:.2f},\\,{hi[i + 1]:.2f}]$ & ${REP['structure']['spearman'][v]:.2f}$" for i, v in enumerate(V)]))
 
 
 _NS = {}
@@ -546,8 +576,8 @@ def part_delay():
     for (d, x), h in zip(fam, stats.holm([Z[d][x]["p"] for d, x in fam])):
         Z[d][x]["holm"] = float(h)
     REP["delay"] = {str(k): v for k, v in Z.items()}
-    tex("delay", tabular("rrrrrrrrr", r" & \multicolumn{3}{c}{delay unknown (\%)} & \multicolumn{2}{c}{delay known (\%)} & \multicolumn{3}{c}{DEFER, delay known, minus \dots\ (pp)} \\" "\n"
-        r"Delay & SIG & $k$-R & DEFER & one-shot & DEFER & SIG & $k$-R & one-shot, known",
+    tex("delay", tabular("rrrrrrrrr", r" & \multicolumn{3}{c}{delay unknown (\%)} & \multicolumn{2}{c}{delay known (\%)} & \multicolumn{3}{c}{DEFER-D minus \dots\ (pp)} \\" "\n"
+        r"Delay & SIG & $k$-R & DEFER & one-shot & DEFER-D & SIG & $k$-R & one-shot, known",
         [f"{d} & " + " & ".join(pct(z["lev"][p]) for p in ("sig", "kR@3", "deferI", "best1d", "deferd")) + " & " + " & ".join(ci(z[x]) for x in ("sig", "kR@3", "best1d")) for d, z in Z.items()]))
 
 
@@ -628,11 +658,13 @@ def part_scaling():
     for z in T:
         x = z["network"]
         nm = NET.get(x) or (("small world" if x.startswith("ws") else "scale free") + f", $n=10^{{{len(x.split(':')[1]) - 1}}}$")
+        if "error" in z and z["error"] != "TimeoutExpired":
+            raise RuntimeError(f"scaling run of {x} failed: {z}")
         if "error" in z:
-            rows.append(f"{nm} & & & {z['b']} & {2 * z['theta']} & \\multicolumn{{8}}{{c}}{{time limit exceeded}}")
+            rows.append(f"{nm} & & & {z['b']} & {2 * z['theta']} & \\multicolumn{{9}}{{c}}{{time limit exceeded}}")
         else:
-            rows.append(f"{nm} & {z['n']:,} & {z['m']:,} & {z['b']} & {2 * z['theta']} & {z['reach']:.0f} & {z['rounds']:.1f} & {z['sec_ag']:.2f} & {z['sec_gr']:.2f} & {z['sec_sig']:.2f} & {z['sec_deferI']:.2f} & {z['max_deferI']:.1f} & {z['mem_mb']:.0f}")
-    tex("scaling", tabular("lrrrrrrrrrrrr", r"Network & $n$ & $m$ & $b$ & $\theta$ & spread & rounds & AG & GR & SIG & adaptive & max. & MB", rows))
+            rows.append(f"{nm} & {z['n']:,} & {z['m']:,} & {z['b']} & {2 * z['theta']} & {z['reach']:.0f} & {z['rounds']:.1f} & {z['sec_ag']:.2f} & {z['sec_gr']:.2f} & {z['sec_sig']:.2f} & {z['sec_nopush']:.2f} & {z['sec_deferI']:.2f} & {z['max_deferI']:.1f} & {z['mem_mb']:.0f}")
+    tex("scaling", tabular("lrrrrrrrrrrrrr", r"Network & $n$ & $m$ & $b$ & $\theta$ & spread & rounds & AG & GR & SIG & DEFER-P & DEFER & max. & MB", rows))
     REP["scaling"] = T
 
 

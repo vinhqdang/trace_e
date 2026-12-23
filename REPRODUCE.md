@@ -6,7 +6,7 @@ repository contains other studies and is not needed.
 
 ## 1. Environment
 
-Python 3.13 (3.11 or later works), one machine with 4 cores and 8 GB of memory. No GPU.
+Python 3.13 (3.12 or later works), one machine with 4 cores and 8 GB of memory. No GPU.
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -45,7 +45,11 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 * Master seed: 20270222. The seed set, the realized cascades and the planning keys of instance *i* in a cell are derived
   from `SeedSequence([master seed, cell hash, i])`. Policies of a cell share seed sets and realizations.
 * Sampled edges are a hash of (key, sample, edge), so results do not depend on the number of worker processes.
-* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two; 20270224 for the sample-size study of SIG).
+* Star-of-paths, tree and decomposition studies: seeds are written in `scripts/revision_extra.py` (20270223 for the latter two; 20270224 for the sample-size study of SIG; 5 for the scalability study); the generated
+  networks of the synthetic suite use `net_seed` 101 and 102.
+* The stored files of the main benchmark charge DEFER only for the AG plan in runs where AG won the choice among the three
+  one-shot plans. `full_cost` in `scripts/revision_report.py` adds the missing planning samples and time; new runs record them directly.
+  Spreads are not affected.
 * Solver (decomposition study): HiGHS through `scipy.optimize.milp`, 60 s limit per instance, relative gap 0.
 * The suite definitions, including the primary analysis, were committed before the reported runs. Pilot runs used master
   seeds 7 and 20270111 and are not used in the paper. A run with master seed 20270215 was stopped after one cell to correct
@@ -62,7 +66,7 @@ relabelled 0..n-1 in order of first appearance. Synthetic networks are generated
 | DEFER-L | `defer` | alpha-T | `aT@alpha` |
 | DEFER, no start plan | `deferI@cold` | COMMIT, Proximity | `commit`, `proximity` |
 | DEFER, kappa = 0, 2 | `deferI@m0`, `deferI@m2` | look-ahead of h rounds | `nopush@h1`, `nopush@h2` |
-| one-shot, known delay | `best1d` | DEFER, known delay | `deferd` |
+| one-shot, known delay | `best1d` | DEFER-D (known delay) | `deferd` |
 | alpha-T, original scaling | `aTo@alpha` | DEFER-L with mean, median, next-unit price | `defer@lam1`, `defer@lam2`, `defer@lam3` |
 
 The sample size `theta` in the configurations is half of the paper's (`theta = 200` means 400 + 400 samples per round).
@@ -85,6 +89,7 @@ python scripts/revision_extra.py startol           # Section 5.2 (added after th
 python scripts/revision_extra.py trees             # Section 5.2
 python scripts/revision_extra.py benders           # Section 5.7
 python scripts/revision_extra.py sigsize           # Appendix B
+python scripts/fetch_networks.py socepinions1 comdblp   # the two networks that are not included
 python scripts/revision_extra.py scaling           # Section 5.8 (idle machine)
 ```
 
