@@ -191,7 +191,7 @@ def tree_cell(a):
         live = rng.random(len(g.indices)) < g.weights
         for k, pol, P in (("none", 0, sig[:0]), ("sig", 0, sig), ("best1", 0, best), ("kR", 5, sig[:0]), ("nopush", 1, best), ("deferI", 7, best)):
             out[k] += E.episode(g.indptr, g.indices, g.weights, live, s, b, pol, P, 400 if pol in (1, 2, 3) else 200, np.uint64((int(key) + 7 * d + 3) % 2 ** 62), classes=8,
-                                k_per_round=int(np.ceil(b / 3)), theta0=1000 if pol == 5 else 0)[0] / draws
+                                k_per_round=int(np.ceil(b / 3)) if pol == 5 else 1, theta0=1000 if pol == 5 else 0)[0] / draws  # one-shot plans act in round 0
     return dict(kind=kind, p=p0, b=b, inst=i, bound=bound, **out)
 
 
