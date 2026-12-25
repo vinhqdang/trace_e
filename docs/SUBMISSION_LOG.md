@@ -143,3 +143,11 @@ Decision on DAJOUR-D-26-00787: major revision, with comments from the Editor-in-
 - Corresponding author on the title page: Minh Ngoc Dinh. Quang-Vinh Dang holds the submission account.
 - Status: awaiting the decision.
 - After acceptance: enter the real authors in the Zenodo record and use the version with author names (`paper/dajour-defer/submission/defer_dajour_latex.zip`).
+
+## Paper A: sent back by the Editor-in-Chief for editorial corrections (2026-12-25)
+
+- Required within seven days, before the manuscript goes to the reviewers: corrections to references [2], [12], [24], [33], [44] and [50], and the Data and Code Availability statement (a note to the Production Team on the title page). No changes to title, keywords or highlights.
+- Done: the six entries; further corrections found by comparing the reference list with the publishers' or indexing records ([23] year, [29] missing author, [55] issue number, DOIs for [15], [17], [22], [30], [55], [56]); the note on the title page; a reply to the editor (`0_Reply_to_editor.pdf`).
+- Files to replace in Editorial Manager: `3_Title_page_with_author_details.pdf`, `4_Manuscript_without_author_details.pdf`, `6_LaTeX_source_blinded.zip`; new file `0_Reply_to_editor.pdf`. All in `paper/dajour-defer/submission/revision_package/`.
+- Status: not yet resubmitted.
+- Paper B (`paper/rico-twig/twig_rico.tex`) has the same wrong page range in reference [1] (Xie et al. 2023; correct: 789-801). Correct it at the first revision.
